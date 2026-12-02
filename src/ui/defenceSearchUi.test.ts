@@ -21,6 +21,7 @@ import {
   buildMaximizeRemainingBulkInputFromUi,
   buildMovePowerPreviewInputFromUi,
   buildOffenseAdjustmentInput,
+  buildOffenseSequenceCondition,
   buildDefenceSearchInput,
   buildIntegratedDefenceSearchInput,
   buildSpeedAdjustmentInput,
@@ -32,10 +33,13 @@ import {
   calculateSpeedAdjustmentsForCandidateRanking,
   calculateSpeedAdjustmentsFromScenarios,
   getTargetSpeedOverrideCounts,
+  getAttackEntryRankPreview,
+  getTargetEntryRankPreview,
   createOffenseAdjustmentFormFromScenarioAttack,
   createDefaultOffenseAdjustmentForm,
   createDefaultScenarioForms,
   createDefaultTargetForm,
+  initializeOffenseScenario,
   createInitialBulkMaximizeUiState,
   createInitialSearchUiState,
   resolveIntegratedOffenseRequirements,
@@ -53,6 +57,63 @@ import {
 import type { OffenseAdjustmentResult } from "../search/offenseAdjustment";
 import type { SpeedAdjustmentResult } from "../search/speedAdjustment";
 import type { MaximizeRemainingBulkInput, MaximizeRemainingBulkResult } from "../search/maximizeRemainingBulk";
+
+describe("entry ability rank inputs", () => {
+  const target = { ...createDefaultTargetForm(), pokemonInput: "メガシャリタツ",
+    pokemonCanonicalName: "Tatsugiri-Curly-Mega", abilityInput: "とくじょう" };
+  const [scenario] = createDefaultScenarioForms();
+  const attack = { ...scenario.attacks[0], attackerPokemonInput: "ミュウ", moveInput: "なみのり" };
+
+  it("keeps legacy ranks additive and gives a card's explicit choice priority", () => {
+    const legacy = { ...target, boosts: { spa: 2 } };
+    expect(getTargetEntryRankPreview(legacy)).toEqual({ spa: 3 });
+    expect(getAttackEntryRankPreview(legacy, { ...attack, defenderBoosts: { spa: -1 } }, "defence").target)
+      .toEqual({ spa: 2 });
+
+    const fixed = { ...legacy, rankInputs: { spa: -6 } };
+    expect(getTargetEntryRankPreview(fixed)).toEqual({ spa: -6 });
+    const card = { ...attack, defenceTargetRankInputs: { spa: 0 } };
+    const defence = buildDefenceSearchInput(fixed, [{ ...scenario, attacks: [card] }]);
+    expect(defence.scenarios[0].hits[0]).toMatchObject({
+      defenderBoosts: { spa: 0 }, defenderEntryBoostsSuppressed: ["spa"],
+    });
+    const automatic = { ...card, defenceTargetRankInputs: { spa: "auto" } } as const;
+    expect(getAttackEntryRankPreview(fixed, automatic, "defence").target).toEqual({ spa: 1 });
+    expect(buildDefenceSearchInput(fixed, [{ ...scenario, attacks: [automatic] }]).scenarios[0].hits[0])
+      .not.toHaveProperty("defenderEntryBoostsSuppressed");
+  });
+
+  it("evaluates Download and Neutralizing Gas with the attack card's opponent", () => {
+    const download = { ...attack, attackerPokemonInput: "ポリゴン２", attackerAbilityInput: "ダウンロード" };
+    const mew = { ...createDefaultTargetForm(), pokemonInput: "ミュウ" };
+    expect(getAttackEntryRankPreview(mew, download, "defence").opponent).toEqual({ atk: 0, spa: 1 });
+    expect(getAttackEntryRankPreview({ ...mew, pokemonInput: "ハピナス" }, download, "defence").opponent)
+      .toEqual({ atk: 1, spa: 0 });
+    expect(getAttackEntryRankPreview(target, { ...attack, attackerPokemonInput: "マタドガス",
+      attackerAbilityInput: "かがくへんかガス" }, "offense").target).toEqual({ spa: 0 });
+    expect(getAttackEntryRankPreview(target, { ...attack, attackerPokemonInput: "ガオガエン",
+      attackerAbilityInput: "いかく" }, "defence").opponent).toEqual({});
+  });
+
+  it("keeps explicit offense ranks per card and plain speed ranks on the speed path", () => {
+    const offense = initializeOffenseScenario({ ...scenario, adjustmentType: "offense", attacks: [
+      { ...attack, offenseTargetRankInputs: { spa: -6 }, opponentRankInputs: { spd: 0 } },
+      { ...attack, id: "auto-card" },
+    ] });
+    const [fixed, automatic] = buildOffenseSequenceCondition(target, offense).attacks;
+    expect(fixed).toMatchObject({
+      attackerBoosts: { spa: -6 }, attackerEntryBoostsSuppressed: ["spa"],
+      defenderBoosts: { spd: 0 }, defenderEntryBoostsSuppressed: ["spd"],
+    });
+    expect(automatic).not.toHaveProperty("attackerEntryBoostsSuppressed");
+    expect(automatic).not.toHaveProperty("defenderEntryBoostsSuppressed");
+    const teal = { ...createDefaultTargetForm(), pokemonInput: "オーガポン みどりのめん テラスタル",
+      pokemonCanonicalName: "Ogerpon-Teal-Tera" };
+    expect(getTargetEntryRankPreview(teal)).toEqual({});
+    expect(getAttackEntryRankPreview(teal, attack, "speed").target).toEqual({});
+    expect(buildSpeedAdjustmentInput(teal, attack).targetBoosts.spe).toBe(0);
+  });
+});
 
 class FakeWorkerClient implements DefenceSearchWorkerClientAdapter {
   build: Build | null = null;

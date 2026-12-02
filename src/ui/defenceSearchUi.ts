@@ -1,5 +1,7 @@
 import type { EntityKind } from "../data/localizationTypes";
 import { resolvePokemonTypeOverride, type PokemonTypeOverrideForm } from "./pokemonTypes";
+import { resolveRankInputs, type RankInputs } from "./rankInputs";
+import { previewBattleEntryRanks, previewStandaloneEntryRanks, type SmogonBattleSetup } from "../calc/smogonAdapter";
 import type {
   ActiveDefenceSearchRequest,
   StartDefenceSearchWorkerOptions,
@@ -119,6 +121,7 @@ export interface TargetFormState {
   levelMode: LevelInputMode;
   statPoints: StatPointTable;
   boosts: StatBoostTable;
+  rankInputs?: RankInputs;
 }
 
 export interface ScenarioAttackFormState {
@@ -141,6 +144,9 @@ export interface ScenarioAttackFormState {
   attackerBoosts: StatBoostTable;
   defenderBoosts: StatBoostTable;
   offenseAttackerBoosts?: Partial<StatBoostTable>;
+  opponentRankInputs?: RankInputs;
+  defenceTargetRankInputs?: RankInputs;
+  offenseTargetRankInputs?: RankInputs;
   offenseAttackerStatus?: PokemonStatus;
   /** Move uses within an offense card. Independent of the move's multi-hit count. */
   offenseMoveUses?: number;
@@ -233,6 +239,7 @@ export interface OffenseAdjustmentFormState {
   defenderLevel: number;
   defenderStatPoints: StatPointTable;
   defenderBoosts: StatBoostTable;
+  defenderRankInputs?: RankInputs;
   moveInput: string;
   movePowerMode: MovePowerMode;
   movePowerValue: number;
@@ -466,6 +473,33 @@ const normalizeBoosts = (boosts: StatBoostTable = {}): StatBoostTable => ({
   spa: clampBoost(boosts.spa),
   spd: clampBoost(boosts.spd),
   spe: clampBoost(boosts.spe),
+});
+
+type TargetBattleRanks = Pick<TargetFormState, "boosts" | "rankInputs">;
+
+const getDefenceTargetRanks = (target: TargetBattleRanks, attack: ScenarioAttackFormState) =>
+  resolveRankInputs(normalizeBoosts({
+    atk: clampBoost(target.boosts.atk) + (attack.defenderBoosts.atk ?? 0),
+    def: clampBoost(target.boosts.def) + (attack.defenderBoosts.def ?? 0),
+    spa: clampBoost(target.boosts.spa) + (attack.defenderBoosts.spa ?? 0),
+    spd: clampBoost(target.boosts.spd) + (attack.defenderBoosts.spd ?? 0),
+    spe: clampBoost(target.boosts.spe) + (attack.defenderBoosts.spe ?? 0),
+  }), { ...target.rankInputs, ...attack.defenceTargetRankInputs });
+
+const getOffenseTargetRanks = (
+  target: TargetBattleRanks,
+  attack?: Pick<ScenarioAttackFormState, "offenseAttackerBoosts" | "offenseTargetRankInputs">,
+) => resolveRankInputs(normalizeBoosts({ ...target.boosts, ...attack?.offenseAttackerBoosts }),
+  { ...target.rankInputs, ...attack?.offenseTargetRankInputs });
+
+const toHitRanks = (
+  attacker: ReturnType<typeof resolveRankInputs>,
+  defender: ReturnType<typeof resolveRankInputs>,
+) => ({
+  attackerBoosts: attacker.boosts,
+  defenderBoosts: defender.boosts,
+  ...(attacker.entryBoostsSuppressed ? { attackerEntryBoostsSuppressed: attacker.entryBoostsSuppressed } : {}),
+  ...(defender.entryBoostsSuppressed ? { defenderEntryBoostsSuppressed: defender.entryBoostsSuppressed } : {}),
 });
 
 const toDomainHpEvents = (
@@ -1015,7 +1049,7 @@ const toScenarioHit = (
   attackForm: ScenarioAttackFormState,
   index: number,
   hitsBefore: number,
-  targetBoosts: StatBoostTable,
+  targetRanks: TargetBattleRanks,
 ): ScenarioHit => {
   const moveHitRange = getMoveHitCountRangeFromInput(attackForm.moveInput);
   const configuredRepeat = moveHitRange
@@ -1045,9 +1079,7 @@ const toScenarioHit = (
 
   return {
     id: `${scenarioForm.id}-hit-${index + 1}`,
-    attacker,
-    defenderStatus: attackForm.defenderStatus === "none" ? undefined : attackForm.defenderStatus,
-    ...toBattleAbilityRefs(attackForm, "defence"),
+    ...toDefenceBattleSetup(attacker, targetRanks, attackForm),
     move,
     moveHits: moveContext ? repeat : moveHitRange ? repeat : undefined,
     ...(movePowerOverride ? { movePowerOverride } : {}),
@@ -1061,23 +1093,29 @@ const toScenarioHit = (
     },
     repeat,
     critical: attackForm.critical,
-    attackerBoosts: normalizeBoosts(attackForm.attackerBoosts),
-    defenderBoosts: normalizeBoosts({
-      atk: (targetBoosts.atk ?? 0) + (attackForm.defenderBoosts.atk ?? 0),
-      def: (targetBoosts.def ?? 0) + (attackForm.defenderBoosts.def ?? 0),
-      spa: (targetBoosts.spa ?? 0) + (attackForm.defenderBoosts.spa ?? 0),
-      spd: (targetBoosts.spd ?? 0) + (attackForm.defenderBoosts.spd ?? 0),
-      spe: (targetBoosts.spe ?? 0) + (attackForm.defenderBoosts.spe ?? 0),
-    }),
-    attackerSide: { ...emptySide, helpingHand: attackForm.helpingHand, tailwind: attackForm.tailwind },
-    defenderSide: {
-      ...emptySide,
-      reflect: attackForm.reflect,
-      lightScreen: attackForm.lightScreen,
-      auroraVeil: attackForm.auroraVeil,
-    },
   };
 };
+
+const toDefenceBattleSetup = (
+  attacker: Build,
+  target: TargetBattleRanks,
+  attackForm: ScenarioAttackFormState,
+): SmogonBattleSetup => ({
+  attacker,
+  defenderStatus: attackForm.defenderStatus === "none" ? undefined : attackForm.defenderStatus,
+  ...toBattleAbilityRefs(attackForm, "defence"),
+  ...toHitRanks(
+    resolveRankInputs(normalizeBoosts(attackForm.attackerBoosts), attackForm.opponentRankInputs),
+    getDefenceTargetRanks(target, attackForm),
+  ),
+  attackerSide: { ...emptySide, helpingHand: attackForm.helpingHand, tailwind: attackForm.tailwind },
+  defenderSide: {
+    ...emptySide,
+    reflect: attackForm.reflect,
+    lightScreen: attackForm.lightScreen,
+    auroraVeil: attackForm.auroraVeil,
+  },
+});
 
 const toFieldState = (form: { gameType?: GameType; weather: Weather; terrain: Terrain }): FieldState => ({
   gameType: form.gameType ?? "singles",
@@ -1134,11 +1172,11 @@ const getDefenceSearchStatKeysFromMinimums = (
 const toScenarioHits = (
   scenarioForm: ScenarioFormState,
   activeAttacks: ScenarioAttackFormState[],
-  targetBoosts: StatBoostTable,
+  targetRanks: TargetBattleRanks,
 ): ScenarioHit[] => {
   let hitsBefore = 0;
   return activeAttacks.map((attack, index) => {
-    const hit = toScenarioHit(scenarioForm, attack, index, hitsBefore, targetBoosts);
+    const hit = toScenarioHit(scenarioForm, attack, index, hitsBefore, targetRanks);
     hitsBefore += hit.repeat;
     return hit;
   });
@@ -1164,7 +1202,7 @@ export const buildDefenceSearchInput = (
       if (activeAttacks.length === 0) {
         throw new Error(`${form.label} に有効な攻撃条件がありません`);
       }
-      const hits = toScenarioHits(form, activeAttacks, normalizeBoosts(targetForm.boosts));
+      const hits = toScenarioHits(form, activeAttacks, targetForm);
 
       return {
         id: form.id,
@@ -1187,25 +1225,16 @@ export const buildDefenceSearchInput = (
   };
 };
 
-export const buildOffenseAdjustmentInput = (
+type OffenseAttackerConditions = Pick<ScenarioAttackFormState,
+  "offenseAttackerBoosts" | "offenseTargetRankInputs" | "offenseAttackerStatus">;
+
+const toOffenseBattleSetup = (
   targetForm: TargetFormState,
   offenseForm: OffenseAdjustmentFormState,
-): OffenseAdjustmentInput => {
-  const move = mustResolve("move", offenseForm.moveInput, "火力調整の技");
-  const attackerBuild = buildTargetBuildFromUi(targetForm, "offense-attacker");
-  const moveContext = toBeatUpMoveContext(
-    move.canonicalName,
-    attackerBuild,
-    offenseForm.beatUpParticipants,
-    offenseForm.gameType,
-  );
-  const movePowerOverride = resolveMovePowerOverrideFromUi(
-    move.canonicalName,
-    offenseForm.movePowerMode,
-    offenseForm.movePowerValue,
-  );
+  attack?: OffenseAttackerConditions,
+) => {
   return {
-    attackerBuild,
+    attackerBuild: toBuild({ ...targetForm, status: attack?.offenseAttackerStatus }, "offense-attacker"),
     ...toBattleAbilityRefs(offenseForm, "offense"),
     defenderBuild: toBuild({
       pokemonInput: offenseForm.defenderPokemonInput,
@@ -1222,16 +1251,11 @@ export const buildOffenseAdjustmentInput = (
       statPoints: offenseForm.defenderStatPoints,
       boosts: { ...zeroBoosts },
     }, "offense-defender"),
-    move,
-    moveInput: offenseForm.moveInput,
-    ...(movePowerOverride ? { movePowerOverride } : {}),
-    ...(moveContext ? { moveContext } : {}),
-    hpEvents: toDomainHpEvents(offenseForm.hpEvents ?? []),
-    targetKoProbability: clampProbabilityPercent(offenseForm.targetKoProbabilityPercent),
     field: toFieldState(offenseForm),
-    critical: offenseForm.critical,
-    attackerBoosts: normalizeBoosts(targetForm.boosts),
-    defenderBoosts: normalizeBoosts(offenseForm.defenderBoosts),
+    ...toHitRanks(
+      getOffenseTargetRanks(targetForm, attack),
+      resolveRankInputs(normalizeBoosts(offenseForm.defenderBoosts), offenseForm.defenderRankInputs),
+    ),
     attackerSide: { ...emptySide, helpingHand: offenseForm.helpingHand },
     defenderSide: {
       ...emptySide,
@@ -1239,6 +1263,36 @@ export const buildOffenseAdjustmentInput = (
       lightScreen: offenseForm.lightScreen,
       auroraVeil: offenseForm.auroraVeil,
     },
+  };
+};
+
+export const buildOffenseAdjustmentInput = (
+  targetForm: TargetFormState,
+  offenseForm: OffenseAdjustmentFormState,
+  attack?: OffenseAttackerConditions,
+): OffenseAdjustmentInput => {
+  const move = mustResolve("move", offenseForm.moveInput, "火力調整の技");
+  const battle = toOffenseBattleSetup(targetForm, offenseForm, attack);
+  const moveContext = toBeatUpMoveContext(
+    move.canonicalName,
+    battle.attackerBuild,
+    offenseForm.beatUpParticipants,
+    offenseForm.gameType,
+  );
+  const movePowerOverride = resolveMovePowerOverrideFromUi(
+    move.canonicalName,
+    offenseForm.movePowerMode,
+    offenseForm.movePowerValue,
+  );
+  return {
+    ...battle,
+    move,
+    moveInput: offenseForm.moveInput,
+    ...(movePowerOverride ? { movePowerOverride } : {}),
+    ...(moveContext ? { moveContext } : {}),
+    hpEvents: toDomainHpEvents(offenseForm.hpEvents ?? []),
+    targetKoProbability: clampProbabilityPercent(offenseForm.targetKoProbabilityPercent),
+    critical: offenseForm.critical,
     boostedNatures: {
       atk: mustResolve("nature", "いじっぱり", "A上昇補正"),
       spa: mustResolve("nature", "ひかえめ", "C上昇補正"),
@@ -1269,6 +1323,7 @@ export const buildMovePowerPreviewInputFromUi = (
       const offenseInput = buildOffenseAdjustmentInput(
         targetForm,
         createOffenseAdjustmentFormFromScenarioAttack(attackForm),
+        attackForm,
       );
       return {
         defenderBuild: offenseInput.defenderBuild,
@@ -1289,7 +1344,7 @@ export const buildMovePowerPreviewInputFromUi = (
       attackForm,
       0,
       0,
-      normalizeBoosts(targetForm.boosts),
+      targetForm,
     );
     return {
       defenderBuild: buildTargetBuildFromUi(targetForm, "move-power-preview-defender"),
@@ -1317,6 +1372,7 @@ export const createOffenseAdjustmentFormFromScenarioAttack = (
   defenderLevel: attackForm.attackerLevel,
   defenderStatPoints: attackForm.attackerStatPoints,
   defenderBoosts: attackForm.attackerBoosts,
+  defenderRankInputs: attackForm.opponentRankInputs,
   moveInput: attackForm.moveInput,
   movePowerMode: attackForm.movePowerMode,
   movePowerValue: attackForm.movePowerValue,
@@ -1334,6 +1390,54 @@ export const createOffenseAdjustmentFormFromScenarioAttack = (
   friendGuard: attackForm.friendGuard,
   battleAbilities: attackForm.battleAbilities,
 });
+
+const previewStandaloneRanks = (
+  build: () => Build,
+  { boosts, entryBoostsSuppressed }: ReturnType<typeof resolveRankInputs>,
+): StatBoostTable => {
+  try {
+    return previewStandaloneEntryRanks(build(), boosts, entryBoostsSuppressed);
+  } catch {
+    return {};
+  }
+};
+
+export const getTargetEntryRankPreview = (target: TargetFormState): StatBoostTable => (
+  previewStandaloneRanks(() => buildTargetBuildFromUi(target),
+    resolveRankInputs(normalizeBoosts(target.boosts), target.rankInputs))
+);
+
+export const getAttackEntryRankPreview = (
+  target: TargetFormState,
+  attack: ScenarioAttackFormState,
+  adjustmentType: ScenarioAdjustmentType,
+): { target: StatBoostTable; opponent: StatBoostTable } => {
+  if (adjustmentType === "speed") return { target: {}, opponent: {} };
+  const offense = adjustmentType === "offense";
+  const targetBuild = () => buildTargetBuildFromUi(target);
+  const opponentBuild = () => buildScenarioAttackBuildFromUi(attack, "rank-preview-opponent");
+  try {
+    if (offense) {
+      const setup = toOffenseBattleSetup(target, createOffenseAdjustmentFormFromScenarioAttack(attack), attack);
+      const { attacker, defender } = previewBattleEntryRanks(
+        setup.defenderBuild, { ...setup, attacker: setup.attackerBuild }, setup.field,
+      );
+      return { target: attacker, opponent: defender };
+    }
+    const { attacker, defender } = previewBattleEntryRanks(
+      targetBuild(), toDefenceBattleSetup(opponentBuild(), target, attack), toFieldState(attack),
+    );
+    return { target: defender, opponent: attacker };
+  } catch {
+    // Fixed entry ranks can still be previewed while the other Pokémon is being entered.
+    return {
+      target: previewStandaloneRanks(targetBuild,
+        offense ? getOffenseTargetRanks(target, attack) : getDefenceTargetRanks(target, attack)),
+      opponent: previewStandaloneRanks(opponentBuild,
+        resolveRankInputs(normalizeBoosts(attack.attackerBoosts), attack.opponentRankInputs)),
+    };
+  }
+};
 
 const makeOffenseAdjustmentMessageResult = (
   status: OffenseAdjustmentResult["status"],
@@ -1374,9 +1478,7 @@ export const buildOffenseSequenceCondition = (
     if ([...Object.values(attack.attackerBoosts), ...Object.values(attack.offenseAttackerBoosts ?? {})]
       .some((rank) => !Number.isInteger(rank) || rank < -6 || rank > 6)) throw new Error(`${scenario.label}: 能力ランクが不正です`);
     const merged = { ...attack, ...settings.opponent, targetKoProbabilityPercent: probability };
-    const input = buildOffenseAdjustmentInput(target, createOffenseAdjustmentFormFromScenarioAttack(merged));
-    input.attackerBoosts = { ...target.boosts, ...attack.offenseAttackerBoosts };
-    input.attackerBuild = { ...input.attackerBuild, status: attack.offenseAttackerStatus === "none" ? undefined : attack.offenseAttackerStatus };
+    const input = buildOffenseAdjustmentInput(target, createOffenseAdjustmentFormFromScenarioAttack(merged), attack);
     if ((attack.hpEvents ?? []).some((event) => event.enabled && !getHpEventRuleDefinition(event.effectId))) throw new Error("計算未対応の定数ダメージ・回復が含まれています");
     const range = getMoveHitCountRangeFromInput(attack.moveInput);
     const moveUses = getOffenseMoveUses(attack);
@@ -1485,8 +1587,8 @@ export const buildSpeedAdjustmentInput = (
     opponentBuild,
     opponentLabel: attackForm.attackerPokemonInput.trim() || "任意S値",
     field: toFieldState(attackForm),
-    targetBoosts: normalizeBoosts(targetForm.boosts),
-    opponentBoosts: normalizeBoosts(attackForm.attackerBoosts),
+    targetBoosts: resolveRankInputs(normalizeBoosts(targetForm.boosts), targetForm.rankInputs).boosts,
+    opponentBoosts: resolveRankInputs(normalizeBoosts(attackForm.attackerBoosts), attackForm.opponentRankInputs).boosts,
     targetSide: { ...emptySide, tailwind: attackForm.speedTargetTailwind },
     opponentSide: { ...emptySide, tailwind: attackForm.speedOpponentTailwind },
     comparison: attackForm.speedComparison,

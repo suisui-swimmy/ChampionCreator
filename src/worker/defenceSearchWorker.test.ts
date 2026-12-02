@@ -177,14 +177,19 @@ class FakeWorker implements DefenceSearchWorkerLike {
 }
 
 describe("runDefenceSearchWorkerTask", () => {
-  it.each([["とくじょう", 0], ["にげあし", 1]] as const)(
-    "checks the same fixed spread against two Surf hits with %s", async (ability, expectedCount) => {
+  it.each([["とくじょう", false, 0], ["とくじょう", true, 1], ["にげあし", false, 1]] as const)(
+    "checks the same fixed spread against two Surf hits with %s and manual rank %s", async (ability, manualRank, expectedCount) => {
       const target = makeBuild("target", "Mew", zeroEvs, 100);
       const attacker = {
         ...makeBuild("attacker", "Tatsugiri-Droopy-Mega", zeroEvs, 100),
         ability: mustResolve("ability", ability),
       };
-      const scenarios = [makeScenario("surf", [makeHit("surf", attacker, "なみのり", 2)], 2, 1)];
+      const surf = makeHit("surf", attacker, "なみのり", 2);
+      if (manualRank) {
+        surf.attackerBoosts = { spa: 0 };
+        surf.attackerEntryBoostsSuppressed = ["spa"];
+      }
+      const scenarios = [makeScenario("surf", [surf], 2, 1)];
       const messages: DefenceSearchWorkerMessage[] = [];
       await runDefenceSearchWorkerTask({
         type: "start", requestId: "special-order", build: target, scenarios,

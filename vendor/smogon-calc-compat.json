@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "smogon-calc-compatibility-build",
-  "patchId": "cc-aura-suppression-v1-type-overrides-v2-champions-moves-v1-special-order-v1",
+  "patchId": "cc-aura-suppression-v1-type-overrides-v2-champions-moves-v1-special-order-v1-entry-ranks-v1",
   "packageName": "@smogon/calc",
   "packageVersion": "0.11.0",
   "upstreamRepository": "https://github.com/smogon/damage-calc.git",
@@ -10,8 +10,8 @@
   "sourcePullRequestHead": "589015cb5986fc96537c44000ab8a083dc1ef253",
   "showdownReference": "https://github.com/smogon/pokemon-showdown/pull/12275",
   "showdownReferenceCommit": "7340ea497118a6752336d735e193cdf89a1adb5f",
-  "patchFile": "vendor/patches/smogon-calc-special-order-v1.patch",
-  "patchSha256": "8d7defc4978e01930bd6ba78da01365f5348b7a497cb7784d509739b3b36e8c1",
+  "patchFile": "vendor/patches/smogon-calc-entry-ranks-v1.patch",
+  "patchSha256": "621c52cb018abd01402c3045307a813ff9230673acc2d441d802350590e41b7c",
   "upstreamLockfiles": [
     {
       "path": "package-lock.json",
@@ -30,15 +30,16 @@
     "Tera including Stellar clears the additional type while preserving the chosen pre-Tera base types",
     "Explicit type state overrides automatic Forecast inference; move activation and failure are outside this snapshot API",
     "CC Gen9 projection of four requested Champions move metadata updates: Snipe Shot 85, Meteor Assault 170, Slash 80, and Double Shock punch flag",
-    "CC Gen9 Mega Heatran and Mega Tatsugiri default abilities and Special Order entry boost"
+    "CC Gen9 Mega Heatran and Mega Tatsugiri default abilities and Special Order entry boost",
+    "CC Gen9 shared pre-move preparation and per-stat opt-out of supported entry ability boosts"
   ],
   "provisional": [
     "Aura Guard breakable suppression follows the referenced Pokemon Showdown implementation, whose source still marks that flag for confirmation."
   ],
   "artifact": {
-    "path": "vendor/smogon-calc-0.11.0-e7fd7e5-cc-special-order-v1.tgz",
-    "sha256": "566e803d7b08083d0d8a903c53fa496083d7b7d60593f50220d2b133d409034f",
-    "integrity": "sha512-ODf9TW1vSuQzjKPD9qr4zEjX+OH3aeLnDFxd9rD7+ZZNWTt14OKpZLauQp1wY03K0r/U9cj1RqmnPmbgpJM6pA=="
+    "path": "vendor/smogon-calc-0.11.0-e7fd7e5-cc-entry-ranks-v1.tgz",
+    "sha256": "68d92b31521674727dbfa498a09f2b5338ff3168846a85a5098f6362b0d6f515",
+    "integrity": "sha512-M3crVblvRo7ouVayvRfhZlikofP1vsPLcIzDHqDzzZcxUsv633TykUWNmKY8QjaPoAV7L5CfPxpu8SV0iMeK5g=="
   },
   "buildEnvironment": {
     "node": "24.14.1",
@@ -69,6 +70,11 @@
       "id": "cc-special-order-v1",
       "path": "vendor/patches/smogon-calc-special-order-v1.patch",
       "sha256": "8d7defc4978e01930bd6ba78da01365f5348b7a497cb7784d509739b3b36e8c1"
+    },
+    {
+      "id": "cc-entry-ranks-v1",
+      "path": "vendor/patches/smogon-calc-entry-ranks-v1.patch",
+      "sha256": "621c52cb018abd01402c3045307a813ff9230673acc2d441d802350590e41b7c"
     }
   ],
   "typeStateReferenceCommit": "6b4bc34e44cc2541929cc4b8fff96e756ab3f268",
@@ -144,5 +150,21 @@
     "auditedUpstreamHead": "a47b552c30c132c692c57e848691ffebaf17639b",
     "support": "Gen9 damage snapshot at entry. Apply one Sp. Atk stage before final stats, capped at +6. Skip for abilityOn=false or opposing Neutralizing Gas without Ability Shield. Switch history is outside the snapshot.",
     "sunset": "Retire each form default and the Special Order catalog or entry-boost code when the pinned Gen9 runtime provides the equivalent behavior. Check both sides, capped stages, suppression and multi-hit rolls."
+  },
+  "entryRanks": {
+    "checkedAt": "2026-12-02",
+    "auditedUpstreamHead": "a47b552c30c132c692c57e848691ffebaf17639b",
+    "auditedUpstreamHeadCommittedAt": "2026-11-29T03:49:39Z",
+    "comparison": "https://github.com/smogon/damage-calc/compare/e7fd7e59f3eef7ea42fba3c8b83261cb4a14109d...a47b552c30c132c692c57e848691ffebaf17639b",
+    "abilities": [
+      "Intrepid Sword",
+      "Dauntless Shield",
+      "Download",
+      "Embody Aspect",
+      "Special Order",
+      "Wind Rider"
+    ],
+    "support": "The rank preview runs the same Gen9 pre-move preparation as damage. For an explicitly set rank the caller supplies that value and omits only that stat’s entry ability boost. Other ability, item and move effects still run.",
+    "sunset": "Replace the patch when the pinned engine exports equivalent pre-move preparation and per-stat entry boost suppression; confirm automatic and manual rolls, both Download branches and ability effects outside entry boosts."
   }
 }

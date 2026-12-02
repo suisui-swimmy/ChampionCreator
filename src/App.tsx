@@ -37,6 +37,7 @@ import {
 } from "./domain/hpStatMarkerRules";
 import { BattleAbilitiesEditor } from "./ui/BattleAbilitiesEditor";
 import { getBattleAbilities } from "./ui/battleAbilities";
+import type { RankInput } from "./ui/rankInputs";
 import { getMovePowerCatalogEntry, type MovePowerCatalogEntry } from "./domain/movePowerCatalog";
 import { getHpEventRuleDefinition } from "./calc/hpEventRules";
 import {
@@ -106,6 +107,8 @@ import {
   offenseOpponentKeys,
   getOffenseMoveUses,
   getOffenseCumulativeUses,
+  getAttackEntryRankPreview,
+  getTargetEntryRankPreview,
   buildMovePowerPreviewInputFromUi,
   buildTargetBuildFromUi,
   bulkMaximizeUiReducer,
@@ -435,11 +438,13 @@ const statusOptions: Array<{ value: PokemonStatus; label: string }> = [
 ];
 
 const rankOptions = Array.from({ length: 13 }, (_value, index) => index - 6);
+const formatRank = (rank: number): string => rank > 0 ? `+${rank}` : String(rank);
 
 const rankSelectOptions = rankOptions.map((rank) => ({
   value: String(rank),
-  label: rank > 0 ? `+${rank}` : String(rank),
+  label: formatRank(rank),
 }));
+const automaticRankSelectOptions = [{ value: "auto", label: "自動" }, ...rankSelectOptions];
 
 const weatherOptions: Array<{ value: Weather; label: string }> = [
   { value: "none", label: "なし" },
@@ -5785,20 +5790,35 @@ function ScenarioStepperField({
 type RankSelectFieldProps = {
   label: string;
   value: number;
+  rankInput?: RankInput;
+  automaticRank?: number;
   onChange: (value: number) => void;
+  onRankInputChange: (value: RankInput) => void;
 };
 
-function RankSelectField({ label, value, onChange }: RankSelectFieldProps) {
+function RankSelectField({
+  label, value, rankInput, automaticRank, onChange, onRankInputChange,
+}: RankSelectFieldProps) {
+  const offersAutomatic = automaticRank !== undefined || rankInput !== undefined;
+  const isAutomatic = offersAutomatic && typeof rankInput !== "number";
   return (
     <SelectField
       compact
       placeholderLabel
       placeholderValue=""
       className="target-rank-field"
+      contentClassName="rank-select-content"
       label={label}
-      value={String(value)}
-      options={rankSelectOptions}
-      onChange={(nextValue) => onChange(toNumber(nextValue, 0))}
+      value={isAutomatic ? "auto" : String(rankInput ?? value)}
+      triggerLabel={isAutomatic ? formatRank(automaticRank ?? 0) : undefined}
+      options={offersAutomatic ? automaticRankSelectOptions : rankSelectOptions}
+      onChange={(nextValue) => {
+        if (offersAutomatic) {
+          onRankInputChange(nextValue === "auto" ? nextValue : Number(nextValue));
+        } else {
+          onChange(Number(nextValue));
+        }
+      }}
     />
   );
 }
@@ -6806,6 +6826,7 @@ function TargetPanel({
   onCloseMobileSheet,
 }: TargetPanelProps) {
   const isSpLimitReached = totalStatPoints >= CHAMPIONS_TOTAL_STAT_POINTS;
+  const entryRankPreview = useMemo(() => getTargetEntryRankPreview(targetForm), [targetForm]);
   const [hpStatMarkerRuleId, setHpStatMarkerRuleId] = useState<HpStatMarkerSelection>("none");
   const selectedHpStatMarkerRule = hpStatMarkerRuleId === "none"
     ? null
@@ -6988,8 +7009,11 @@ function TargetPanel({
                 <RankSelectField
                   label={`${statLabels[key]}ランク`}
                   value={targetForm.boosts[key] ?? 0}
-                  onChange={(value) => onUpdateField("boosts", {
-                    ...targetForm.boosts,
+                  rankInput={targetForm.rankInputs?.[key]}
+                  automaticRank={entryRankPreview[key]}
+                  onChange={(value) => onUpdateField("boosts", { ...targetForm.boosts, [key]: value })}
+                  onRankInputChange={(value) => onUpdateField("rankInputs", {
+                    ...targetForm.rankInputs,
                     [key]: value,
                   })}
                 />
@@ -8526,6 +8550,14 @@ const isManualSpeedTarget = attack.speedTargetMode === "manual";
 const isTrickRoomSpeed = attack.speedOrderMode === "trick-room";
 const speedPrimaryConditionLabel = isTrickRoomSpeed ? "確定トリル先制" : "確定抜き";
 const attackLabel = formatScenarioAttackLabel(adjustmentType, attackIndex, attack.label);
+const entryRankPreview = useMemo(() => getAttackEntryRankPreview(targetForm, attack, adjustmentType),
+  [targetForm, attack, adjustmentType]);
+const targetRankInputKey = isOffenseAdjustment ? "offenseTargetRankInputs" : "defenceTargetRankInputs";
+const targetRankInputs = attack[targetRankInputKey];
+const updateOpponentBaseRank = (key: Exclude<StatKey, "hp">, value: number) =>
+  onUpdateAttack(scenarioId, attack.id, "attackerBoosts", { ...attack.attackerBoosts, [key]: value });
+const updateOpponentRank = (key: Exclude<StatKey, "hp">, value: RankInput) =>
+  onUpdateAttack(scenarioId, attack.id, "opponentRankInputs", { ...attack.opponentRankInputs, [key]: value });
 const adjustmentDirection = isOffenseAdjustment ? "right" : isSpeedAdjustment ? "speed" : "left";
 const directionIconPath = isSpeedAdjustment
   ? isTrickRoomSpeed
@@ -8671,10 +8703,9 @@ const speedOpponentStatSection = (
         <RankSelectField
           label={`${attackLabel} 相手Sランク`}
           value={attack.attackerBoosts.spe ?? 0}
-          onChange={(value) => onUpdateAttack(scenarioId, attack.id, "attackerBoosts", {
-            ...attack.attackerBoosts,
-            spe: value,
-          })}
+          rankInput={attack.opponentRankInputs?.spe}
+          onChange={(value) => updateOpponentBaseRank("spe", value)}
+          onRankInputChange={(value) => updateOpponentRank("spe", value)}
         />
       </div>
     </div>
@@ -8790,10 +8821,10 @@ const offenseOpponentStats = (
             <RankSelectField
               label={`${attackLabel} 仮想敵${statLabels[key]}ランク`}
               value={attack.attackerBoosts[key] ?? 0}
-              onChange={(value) => onUpdateAttack(scenarioId, attack.id, "attackerBoosts", {
-                ...attack.attackerBoosts,
-                [key]: value,
-              })}
+              rankInput={attack.opponentRankInputs?.[key]}
+              automaticRank={entryRankPreview.opponent[key]}
+              onChange={(value) => updateOpponentBaseRank(key, value)}
+              onRankInputChange={(value) => updateOpponentRank(key, value)}
             />
           ) : (
             <span className="attacker-stat-role" aria-label="HPにランク補正なし">—</span>
@@ -8851,10 +8882,10 @@ const renderDefenceReferenceStats = (owner: "attacker" | "target") => {
                 <RankSelectField
                   label={`${attackLabel} ${statLabels[key]}ランク`}
                   value={attack.attackerBoosts[key] ?? 0}
-                  onChange={(value) => onUpdateAttack(scenarioId, attack.id, "attackerBoosts", {
-                    ...attack.attackerBoosts,
-                    [key]: value,
-                  })}
+                  rankInput={attack.opponentRankInputs?.[key]}
+                  automaticRank={entryRankPreview.opponent[key]}
+                  onChange={(value) => updateOpponentBaseRank(key, value)}
+                  onRankInputChange={(value) => updateOpponentRank(key, value)}
                 />
               ) : (
                 <span className="attacker-stat-role">
@@ -9252,8 +9283,13 @@ return (
                       <StatIcon stat={key} />
                       <RankSelectField label={`${attackLabel} 調整対象${statLabels[key]}ランク`}
                         value={isOffenseAdjustment ? attack.offenseAttackerBoosts?.[key] ?? targetForm.boosts[key] ?? 0 : attack.defenderBoosts[key] ?? 0}
+                        rankInput={targetRankInputs?.[key] ?? targetForm.rankInputs?.[key]}
+                        automaticRank={entryRankPreview.target[key]}
                         onChange={(value) => onUpdateAttack(scenarioId, attack.id, isOffenseAdjustment ? "offenseAttackerBoosts" : "defenderBoosts", {
                           ...(isOffenseAdjustment ? attack.offenseAttackerBoosts : attack.defenderBoosts), [key]: value,
+                        })}
+                        onRankInputChange={(value) => onUpdateAttack(scenarioId, attack.id, targetRankInputKey, {
+                          ...targetRankInputs, [key]: value,
                         })} />
                     </div>
                   ))}

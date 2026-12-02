@@ -36,7 +36,8 @@ import { getBuildStatPoints } from "../domain/championsStats";
 
 export type OffenseAdjustmentStatus = "pass" | "fail" | "fixed" | "unresolved" | "invalid";
 
-export interface OffenseAdjustmentInput {
+export interface OffenseAdjustmentInput extends Pick<ScenarioHit,
+  "attackerEntryBoostsSuppressed" | "defenderEntryBoostsSuppressed"> {
   allyAbilities?: AbilityRef[];
   defenderAllyAbilities?: AbilityRef[];
   attackerBuild: Build;
@@ -138,6 +139,8 @@ export const buildOffenseHit = (
   critical: input.critical,
   attackerBoosts: input.attackerBoosts,
   defenderBoosts: input.defenderBoosts,
+  ...(input.attackerEntryBoostsSuppressed ? { attackerEntryBoostsSuppressed: input.attackerEntryBoostsSuppressed } : {}),
+  ...(input.defenderEntryBoostsSuppressed ? { defenderEntryBoostsSuppressed: input.defenderEntryBoostsSuppressed } : {}),
   attackerSide: input.attackerSide ?? emptySide,
   defenderSide: input.defenderSide ?? emptySide,
 });

@@ -30,8 +30,10 @@ import {
 
 import { getBattleAbilities, validateBattleAbilities } from "./battleAbilities";
 import { migrateBattleAbilities } from "./migrateBattleAbilities";
+import { validateRankInputs } from "./rankInputs";
 
-export const SHARE_SCHEMA_VERSION = 16;
+export const SHARE_SCHEMA_VERSION = 17;
+const RANK_INPUTS_SCHEMA_VERSION = 17;
 export const POKEMON_TYPE_OVERRIDE_SCHEMA_VERSION = 13;
 
 /** Schema version in which the current speed-state fields were introduced. */
@@ -82,6 +84,7 @@ type SupportedShareSchemaVersion =
   | 13
   | 14
   | 15
+  | 16
   | typeof SHARE_SCHEMA_VERSION;
 
 const normalizeTypeOverride = (
@@ -325,6 +328,8 @@ const normalizeTarget = (
     delete normalized.pokemonCanonicalName;
   }
   if (normalized.typeOverride === undefined) delete normalized.typeOverride;
+  if (sourceSchemaVersion < RANK_INPUTS_SCHEMA_VERSION) delete normalized.rankInputs;
+  else if (normalized.rankInputs !== undefined) normalized.rankInputs = validateRankInputs(normalized.rankInputs);
   delete (normalized as TargetFormState & { status?: unknown }).status;
   return normalized;
 };
@@ -535,6 +540,10 @@ const normalizeAttack = (
     delete normalized.attackerPokemonCanonicalName;
   }
   if (normalized.attackerTypeOverride === undefined) delete normalized.attackerTypeOverride;
+  for (const key of ["opponentRankInputs", "defenceTargetRankInputs", "offenseTargetRankInputs"] as const) {
+    if (sourceSchemaVersion < RANK_INPUTS_SCHEMA_VERSION) delete normalized[key];
+    else if (normalized[key] !== undefined) normalized[key] = validateRankInputs(normalized[key]);
+  }
   if (sourceSchemaVersion < 15) delete normalized.offenseMoveUses;
   if (sourceSchemaVersion < 16) delete normalized.battleAbilities;
   else {
@@ -619,6 +628,7 @@ export const parseShareStateDocument = (json: string, migrate = true): ShareStat
     !isRecord(parsed)
     || (
       parsed.schemaVersion !== SHARE_SCHEMA_VERSION
+      && parsed.schemaVersion !== 16
       && parsed.schemaVersion !== 15
       && parsed.schemaVersion !== 14
       && parsed.schemaVersion !== 13

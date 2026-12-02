@@ -1,4 +1,5 @@
 import { calculate, Field, Generations, Move, Pokemon, Side, toID, type Result, type State } from "@smogon/calc";
+import { prepareSMSSSV } from "@smogon/calc/dist/mechanics/gen789";
 import {
   getFinalSpeed,
   isGrounded as isSmogonGroundedInternal,
@@ -8,6 +9,7 @@ import type {
   FieldState,
   MovePowerEvaluation,
   MovePowerOverride,
+  RankStat,
   ScenarioHit,
   ScenarioHitEvaluation,
   SideState,
@@ -33,6 +35,7 @@ type SmogonGameType = State.Field["gameType"];
 
 export interface SmogonPokemonOptions {
   currentHp?: number;
+  entryBoostsSuppressed?: readonly RankStat[];
 }
 
 export interface SmogonHitCalculationOptions {
@@ -85,7 +88,8 @@ const hasPlusMinusSynergy = (build: Build, allyAbilityNames: Set<string>): boole
   Boolean(build.ability && ["Plus", "Minus"].includes(build.ability.canonicalName)
     && (allyAbilityNames.has("Plus") || allyAbilityNames.has("Minus")));
 
-export const toSmogonField = (field: FieldState, hit: ScenarioHit): Field => {
+export const toSmogonField = (field: FieldState, hit: Pick<ScenarioHit,
+  "allyAbilities" | "defenderAllyAbilities" | "attackerSide" | "defenderSide">): Field => {
   const attackerAllies = getAllyAbilityNames(hit.allyAbilities, field);
   const defenderAllies = getAllyAbilityNames(hit.defenderAllyAbilities, field);
   const globalAbilities = new Set([...attackerAllies, ...defenderAllies]);
@@ -125,6 +129,7 @@ export const toSmogonPokemon = (
     isDynamaxed: build.isDynamaxed,
     status: build.status,
     boosts,
+    entryBoostsSuppressed: options.entryBoostsSuppressed,
     abilityOn,
     curHP: options.currentHp,
   });
@@ -474,34 +479,98 @@ const calculateBeatUpHit = (
   };
 };
 
-export const calculateSmogonHit = (
+export type SmogonBattleSetup = Pick<ScenarioHit,
+  "attacker" | "defenderStatus" | "allyAbilities" | "defenderAllyAbilities" |
+  "attackerBoosts" | "defenderBoosts" | "attackerEntryBoostsSuppressed" | "defenderEntryBoostsSuppressed" |
+  "attackerSide" | "defenderSide">;
+
+const toSmogonBattle = (
   defenderBuild: Build,
-  hit: ScenarioHit,
+  hit: SmogonBattleSetup,
   fieldState: FieldState,
   options: SmogonHitCalculationOptions = {},
-): ScenarioHitEvaluation => {
+) => {
   const allyAbilityNames = getAllyAbilityNames(hit.allyAbilities, fieldState);
   const attacker = toSmogonPokemon(
     hit.attacker,
     hit.attackerBoosts,
     hasPlusMinusSynergy(hit.attacker, allyAbilityNames) || undefined,
-    { currentHp: options.attackerCurrentHp },
+    { currentHp: options.attackerCurrentHp, entryBoostsSuppressed: hit.attackerEntryBoostsSuppressed },
   );
-  const originalMoveName = hit.move.canonicalName;
-  const defenderCurrentHp =
-    options.defenderCurrentHp === 1 &&
-    CURRENT_HP_FRACTION_MOVES.has(originalMoveName)
-      ? 2
-      : options.defenderCurrentHp;
   const defender = toSmogonPokemon(
     hit.defenderStatus === undefined
       ? defenderBuild
       : { ...defenderBuild, status: hit.defenderStatus },
     hit.defenderBoosts,
     hasPlusMinusSynergy(defenderBuild, getAllyAbilityNames(hit.defenderAllyAbilities, fieldState)) || undefined,
-    { currentHp: defenderCurrentHp },
+    { currentHp: options.defenderCurrentHp, entryBoostsSuppressed: hit.defenderEntryBoostsSuppressed },
   );
-  const field = toSmogonField(fieldState, hit);
+  return { attacker, defender, field: toSmogonField(fieldState, hit) };
+};
+
+const entryAbilityRankStats: Readonly<Record<string, readonly RankStat[]>> = {
+  "Intrepid Sword": ["atk"],
+  "Dauntless Shield": ["def"],
+  "Special Order": ["spa"],
+  Download: ["atk", "spa"],
+  "Embody Aspect (Cornerstone)": ["def"],
+  "Embody Aspect (Hearthflame)": ["atk"],
+  "Embody Aspect (Teal)": ["spe"],
+  "Embody Aspect (Wellspring)": ["spd"],
+  "Wind Rider": ["atk"],
+};
+
+const getEntryAbilityRankStats = (pokemon: Pokemon): readonly RankStat[] => (
+  pokemon.ability ? entryAbilityRankStats[pokemon.ability] ?? [] : []
+);
+
+const readEntryRanks = (pokemon: Pokemon, stats: readonly RankStat[]): StatBoostTable => (
+  Object.fromEntries(stats.map((stat) => [stat, pokemon.boosts[stat]]))
+);
+
+/** The shared target has no opponent or field. Its S rank also feeds standalone speed adjustment. */
+export const previewStandaloneEntryRanks = (
+  build: Build,
+  boosts: StatBoostTable,
+  entryBoostsSuppressed?: readonly RankStat[],
+): StatBoostTable => {
+  const pokemon = toSmogonPokemon(build, boosts, undefined, { entryBoostsSuppressed });
+  const stats = getEntryAbilityRankStats(pokemon);
+  if (!stats.length) return {};
+  if (!pokemon.hasAbility("Download", "Embody Aspect (Teal)", "Wind Rider")) {
+    prepareSMSSSV(SMOGON_GENERATION, pokemon, new Pokemon(SMOGON_GENERATION, "Mew"), new Field());
+  }
+  return readEntryRanks(pokemon, stats.filter((stat) => stat !== "spe"));
+};
+
+/** Read the same pre-move ranks used by damage, at the currently entered SP. */
+export const previewBattleEntryRanks = (
+  defenderBuild: Build,
+  hit: SmogonBattleSetup,
+  fieldState: FieldState,
+): { attacker: StatBoostTable; defender: StatBoostTable } => {
+  const { attacker, defender, field } = toSmogonBattle(defenderBuild, hit, fieldState);
+  const attackerStats = getEntryAbilityRankStats(attacker);
+  const defenderStats = getEntryAbilityRankStats(defender);
+  if (attackerStats.length || defenderStats.length) {
+    prepareSMSSSV(SMOGON_GENERATION, attacker, defender, field);
+  }
+  return { attacker: readEntryRanks(attacker, attackerStats), defender: readEntryRanks(defender, defenderStats) };
+};
+
+export const calculateSmogonHit = (
+  defenderBuild: Build,
+  hit: ScenarioHit,
+  fieldState: FieldState,
+  options: SmogonHitCalculationOptions = {},
+): ScenarioHitEvaluation => {
+  const originalMoveName = hit.move.canonicalName;
+  const defenderCurrentHp = options.defenderCurrentHp === 1 && CURRENT_HP_FRACTION_MOVES.has(originalMoveName)
+    ? 2 : options.defenderCurrentHp;
+  const { attacker, defender, field } = toSmogonBattle(defenderBuild, hit, fieldState, {
+    attackerCurrentHp: options.attackerCurrentHp,
+    defenderCurrentHp,
+  });
   if (
     originalMoveName === BEAT_UP_CANONICAL_NAME
     && hit.moveContext?.kind === "beat-up"

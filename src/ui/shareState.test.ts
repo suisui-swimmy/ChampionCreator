@@ -10,6 +10,30 @@ import {
 } from "./shareState";
 
 describe("shareState", () => {
+  it("preserves manual zero, minimum rank and a per-card return to automatic", () => {
+    const target = { ...createDefaultTargetForm(), rankInputs: { spa: -6 } };
+    const scenarios = createDefaultScenarioForms();
+    scenarios[0].attacks[0].opponentRankInputs = { def: 0 };
+    scenarios[0].attacks[0].defenceTargetRankInputs = { spa: "auto" };
+    const restored = parseShareStateDocument(stringifyShareStateDocument(target, scenarios));
+    expect(restored.target.rankInputs).toEqual({ spa: -6 });
+    expect(restored.scenarios[0].attacks[0]).toMatchObject({
+      opponentRankInputs: { def: 0 },
+      defenceTargetRankInputs: { spa: "auto" },
+    });
+  });
+
+  it.each([{ atk: -7 }, { hp: 0 }, { spa: "manual" }, null, [0]].map(rankInputs => ({ rankInputs })))(
+    "rejects malformed rank selections %j", ({ rankInputs }) => {
+      const original = JSON.parse(stringifyShareStateDocument(createDefaultTargetForm(), createDefaultScenarioForms()));
+      expect(() => parseShareStateDocument(JSON.stringify({
+        ...original, target: { ...original.target, rankInputs },
+      }))).toThrow("能力ランク指定が不正");
+      original.scenarios[0].attacks[0].opponentRankInputs = rankInputs;
+      expect(() => parseShareStateDocument(JSON.stringify(original))).toThrow("能力ランク指定が不正");
+    },
+  );
+
   it("round-trips target and scenario form state as versioned JSON", () => {
     const target = {
       ...createDefaultTargetForm(),

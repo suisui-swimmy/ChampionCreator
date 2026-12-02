@@ -57,7 +57,7 @@ describe("offense sequences", () => {
     expect(result.hitEvaluation.damageRollsByHit).toHaveLength(5);
     expect(result.steps[0].cumulativeUses).toBe(2);
   });
-  it("preserves pre-feature move-use semantics and persists the new count through JSON and s4", async () => {
+  it("preserves pre-feature move-use semantics and persists the new count through JSON and s5", async () => {
     const { target, scenario } = fixture(["タネマシンガン"]);
     scenario.attacks[0].repeat = 5;
     const legacy = { ...createShareStateDocument(target, [scenario]), schemaVersion: 14 };
@@ -207,12 +207,12 @@ describe("offense sequences", () => {
     scenario.attacks.push({ ...scenario.attacks[0], id: "blank", moveInput: "" });
     expect(() => buildOffenseSequenceCondition(target, scenario)).toThrow("技を入力");
   });
-  it("round-trips the common opponent and per-card rank overrides in s4", async () => {
+  it("round-trips the common opponent and per-card rank overrides in s5", async () => {
     const { target, scenario } = fixture();
     scenario.attacks[1].offenseAttackerBoosts = { spa: -2 };
     const document = createShareStateDocument(target, [scenario]);
     const token = await encodeSharedAdjustment(document, { app: "0.33.0", calc: "test" });
-    expect(token.startsWith("s4.")).toBe(true);
+    expect(token.startsWith("s5.")).toBe(true);
     const decoded = (await decodeSharedAdjustment(token)).document;
     expect(decoded.scenarios[0].offense).toEqual(scenario.offense);
     expect(decoded.scenarios[0].attacks[1].offenseAttackerBoosts).toEqual({ spa: -2 });

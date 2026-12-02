@@ -9,6 +9,7 @@ import {
   calculateSmogonFinalSpeed,
   calculateSmogonHit,
   flattenDamageRolls,
+  previewBattleEntryRanks,
   toSmogonField,
   toSmogonPokemon,
 } from "./smogonAdapter";
@@ -1020,6 +1021,62 @@ const compatibilitySpecialAttacker = makeCompatibilityBuild("compat-special-atta
 const compatibilityDefender = makeCompatibilityBuild("compat-defender");
 const compatibilityAuraGuardDefender = makeCompatibilityBuild("compat-aura-guard-defender", {
   ability: "Aura Guard",
+});
+
+describe("pre-move ability ranks", () => {
+  it.each([
+    ["Zacian-Crowned", "Iron Head", "atk", "attacker"],
+    ["Zamazenta-Crowned", "Iron Head", "def", "defender"],
+    ["Tatsugiri-Curly-Mega", "Surf", "spa", "attacker"],
+    ["Ogerpon-Wellspring-Tera", "Ice Beam", "spd", "defender"],
+  ] as const)("previews %s and preserves manual ranks for %s", (species, move, stat, owner) => {
+    const pokemon = makeCompatibilityBuild("holder", { pokemon: species });
+    const neutral = { ...pokemon, ability: mustResolve("ability", "Run Away") };
+    const other = compatibilityDefender;
+    const defender = owner === "defender" ? pokemon : other;
+    const hit = makeCompatibilityHit("entry-rank", owner === "attacker" ? pokemon : other, move);
+    expect(previewBattleEntryRanks(defender, hit, compatibilityFieldState)[owner][stat]).toBe(1);
+    for (const rank of [-6, 0, 1, 6]) {
+      const attacker = owner === "attacker";
+      const manual = {
+        ...hit,
+        ...(attacker ? { attackerBoosts: { [stat]: rank }, attackerEntryBoostsSuppressed: [stat] }
+          : { defenderBoosts: { [stat]: rank }, defenderEntryBoostsSuppressed: [stat] }),
+      };
+      expect(previewBattleEntryRanks(defender, manual, compatibilityFieldState)[owner][stat]).toBe(rank);
+      const baseline = calculate(gen,
+        toSmogonPokemon(attacker ? neutral : other, manual.attackerBoosts),
+        toSmogonPokemon(attacker ? other : neutral, manual.defenderBoosts),
+        new Move(gen, move));
+      expect(calculateSmogonHit(defender, manual, compatibilityFieldState).damageRolls)
+        .toEqual(flattenDamageRolls(baseline.damage));
+    }
+  });
+
+  it("keeps the other Download branch automatic when Attack has been set manually", () => {
+    const holder = makeCompatibilityBuild("porygon", { pokemon: "Porygon2", ability: "Download" });
+    const florges = makeCompatibilityBuild("florges", { pokemon: "Florges" });
+    const hit = makeCompatibilityHit("download", holder, "Ice Beam");
+    expect(previewBattleEntryRanks(florges, hit, compatibilityFieldState).attacker).toEqual({ atk: 1, spa: 0 });
+    const manual = { ...hit, attackerBoosts: { atk: -6 }, attackerEntryBoostsSuppressed: ["atk"] as const };
+    expect(previewBattleEntryRanks(florges, manual, compatibilityFieldState).attacker).toEqual({ atk: -6, spa: 0 });
+    expect(previewBattleEntryRanks(compatibilityDefender, manual, compatibilityFieldState).attacker)
+      .toEqual({ atk: -6, spa: 1 });
+    expect(calculateSmogonHit(compatibilityDefender, manual, compatibilityFieldState).damageRolls)
+      .toEqual(calculateSmogonHit(compatibilityDefender, hit, compatibilityFieldState).damageRolls);
+  });
+
+  it("retains Wind Rider immunity after fixing its entry rank", () => {
+    const holder = makeCompatibilityBuild("shiftry", { pokemon: "Shiftry", ability: "Wind Rider" });
+    const hit = {
+      ...makeCompatibilityHit("wind", compatibilitySpecialAttacker, "Gust"),
+      defenderSide: { ...emptySide, tailwind: true },
+    };
+    expect(previewBattleEntryRanks(holder, hit, compatibilityFieldState).defender).toEqual({ atk: 1 });
+    const manual = { ...hit, defenderBoosts: { atk: -6 }, defenderEntryBoostsSuppressed: ["atk"] as const };
+    expect(previewBattleEntryRanks(holder, manual, compatibilityFieldState).defender).toEqual({ atk: -6 });
+    expect(calculateSmogonHit(holder, manual, compatibilityFieldState).damageRange.max).toBe(0);
+  });
 });
 
 describe("confirmed Mega abilities", () => {

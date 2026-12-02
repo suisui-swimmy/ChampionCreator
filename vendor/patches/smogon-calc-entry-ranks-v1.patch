@@ -1,0 +1,166 @@
+diff --git a/calc/src/state.ts b/calc/src/state.ts
+--- a/calc/src/state.ts
++++ b/calc/src/state.ts
+@@ -16,6 +16,8 @@
+     ivs?: Partial<I.StatsTable>;
+     evs?: Partial<I.StatsTable>;
+     boosts?: Partial<I.StatsTable>;
++    /** Gen 9 stats whose input rank already accounts for their entry ability. */
++    entryBoostsSuppressed?: readonly I.StatIDExceptHP[];
+     originalCurHP?: number;
+     status?: I.StatusName | '';
+     teraType?: I.TypeName;
+diff --git a/calc/src/pokemon.ts b/calc/src/pokemon.ts
+--- a/calc/src/pokemon.ts
++++ b/calc/src/pokemon.ts
+@@ -33,6 +33,7 @@
+   ivs: I.StatsTable;
+   evs: I.StatsTable;
+   boosts: I.StatsTable;
++  entryBoostsSuppressed?: readonly I.StatIDExceptHP[];
+   rawStats: I.StatsTable;
+   stats: I.StatsTable;
+ 
+@@ -92,6 +93,7 @@
+     this.ivs = Pokemon.withDefault(gen, gen.num === 0 ? {} : options.ivs, 31);
+     this.evs = Pokemon.withDefault(gen, options.evs, gen.num === 0 || gen.num >= 3 ? 0 : 252);
+     this.boosts = Pokemon.withDefault(gen, options.boosts, 0, false);
++    if (gen.num === 9) this.entryBoostsSuppressed = options.entryBoostsSuppressed?.slice();
+ 
+     if (gen.num > 0 && gen.num < 3) {
+       this.ivs.hp = Stats.DVToIV(
+@@ -191,6 +193,7 @@
+       ivs: extend(true, {}, this.ivs),
+       evs: extend(true, {}, this.evs),
+       boosts: extend(true, {}, this.boosts),
++      entryBoostsSuppressed: this.entryBoostsSuppressed,
+       originalCurHP: this.originalCurHP,
+       status: this.status,
+       teraType: this.teraType,
+diff --git a/calc/src/mechanics/util.ts b/calc/src/mechanics/util.ts
+--- a/calc/src/mechanics/util.ts
++++ b/calc/src/mechanics/util.ts
+@@ -5,6 +5,7 @@
+   MoveCategory,
+   NatureName,
+   StatID,
++  StatIDExceptHP,
+   StatsTable,
+   Terrain,
+   TypeName,
+@@ -249,6 +250,12 @@
+   }
+ }
+ 
++function applyEntryAbilityBoost(source: Pokemon, stat: StatIDExceptHP) {
++  if (!source.entryBoostsSuppressed?.includes(stat)) {
++    source.boosts[stat] = Math.min(6, source.boosts[stat] + 1);
++  }
++}
++
+ export function checkDownload(source: Pokemon, target: Pokemon, wonderRoomActive?: boolean) {
+   if (source.hasAbility('Download')) {
+     let def = target.stats.def;
+@@ -256,9 +263,9 @@
+     // We swap the defense stats again here since Download ignores Wonder Room
+     if (wonderRoomActive) [def, spd] = [spd, def];
+     if (spd <= def) {
+-      source.boosts.spa = Math.min(6, source.boosts.spa + 1);
+-    } else {
+-      source.boosts.atk = Math.min(6, source.boosts.atk + 1);
++      applyEntryAbilityBoost(source, 'spa');
++    } else {
++      applyEntryAbilityBoost(source, 'atk');
+     }
+   }
+ }
+@@ -266,25 +273,25 @@
+ export function checkSpecialOrder(source: Pokemon, opponent: Pokemon) {
+   if (source.hasAbility('Special Order') && source.abilityOn &&
+       (!opponent.hasAbility('Neutralizing Gas') || source.hasItem('Ability Shield'))) {
+-    source.boosts.spa = Math.min(6, source.boosts.spa + 1);
++    applyEntryAbilityBoost(source, 'spa');
+   }
+ }
+ 
+ export function checkIntrepidSword(source: Pokemon, gen: Generation) {
+   if (source.hasAbility('Intrepid Sword') && (gen.num === 8 || source.abilityOn)) {
+-    source.boosts.atk = Math.min(6, source.boosts.atk + 1);
++    applyEntryAbilityBoost(source, 'atk');
+   }
+ }
+ 
+ export function checkDauntlessShield(source: Pokemon, gen: Generation) {
+   if (source.hasAbility('Dauntless Shield') && (gen.num === 8 || source.abilityOn)) {
+-    source.boosts.def = Math.min(6, source.boosts.def + 1);
++    applyEntryAbilityBoost(source, 'def');
+   }
+ }
+ 
+ export function checkWindRider(source: Pokemon, attackingSide: Side) {
+   if (source.hasAbility('Wind Rider') && attackingSide.isTailwind) {
+-    source.boosts.atk = Math.min(6, source.boosts.atk + 1);
++    applyEntryAbilityBoost(source, 'atk');
+   }
+ }
+ 
+@@ -292,16 +299,16 @@
+   if (gen.num < 9) return;
+   switch (source.ability) {
+   case 'Embody Aspect (Cornerstone)':
+-    source.boosts.def = Math.min(6, source.boosts.def + 1);
++    applyEntryAbilityBoost(source, 'def');
+     break;
+   case 'Embody Aspect (Hearthflame)':
+-    source.boosts.atk = Math.min(6, source.boosts.atk + 1);
++    applyEntryAbilityBoost(source, 'atk');
+     break;
+   case 'Embody Aspect (Teal)':
+-    source.boosts.spe = Math.min(6, source.boosts.spe + 1);
++    applyEntryAbilityBoost(source, 'spe');
+     break;
+   case 'Embody Aspect (Wellspring)':
+-    source.boosts.spd = Math.min(6, source.boosts.spd + 1);
++    applyEntryAbilityBoost(source, 'spd');
+     break;
+   }
+ }
+diff --git a/calc/src/mechanics/gen789.ts b/calc/src/mechanics/gen789.ts
+--- a/calc/src/mechanics/gen789.ts
++++ b/calc/src/mechanics/gen789.ts
+@@ -50,14 +50,12 @@
+   getStellarStabMod,
+ } from './util';
+ 
+-export function calculateSMSSSV(
++// Shared by direct damage and the pre-move rank preview. Mutates the supplied battle state.
++export function prepareSMSSSV(
+   gen: Generation,
+   attacker: Pokemon,
+   defender: Pokemon,
+-  move: Move,
+   field: Field
+ ) {
+-  // #region Initial
+-
+   checkAirLock(attacker, field);
+   checkAirLock(defender, field);
+@@ -91,6 +89,18 @@
+ 
+   checkWindRider(attacker, field.attackerSide);
+   checkWindRider(defender, field.defenderSide);
++}
++
++export function calculateSMSSSV(
++  gen: Generation,
++  attacker: Pokemon,
++  defender: Pokemon,
++  move: Move,
++  field: Field
++) {
++  // #region Initial
++
++  prepareSMSSSV(gen, attacker, defender, field);
+ 
+   if (move.named('Meteor Beam', 'Electro Shot')) {
+     attacker.boosts.spa +=

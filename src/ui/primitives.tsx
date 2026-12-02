@@ -144,6 +144,7 @@ type SelectFieldProps<TValue extends string> = {
   placeholderLabel?: boolean;
   placeholderValue?: TValue;
   valueBadge?: ReactNode;
+  triggerLabel?: string;
 };
 
 export function SelectField<TValue extends string>({
@@ -159,12 +160,13 @@ export function SelectField<TValue extends string>({
   placeholderLabel = false,
   placeholderValue,
   valueBadge,
+  triggerLabel,
 }: SelectFieldProps<TValue>) {
   const labelId = useId();
   const selectedOption = options.find((option) => option.value === value);
-  const selectedLabel = typeof selectedOption?.label === "string" ? selectedOption.label : value;
+  const selectedLabel = triggerLabel ?? (typeof selectedOption?.label === "string" ? selectedOption.label : value);
   const showPlaceholderLabel = placeholderLabel && placeholderValue !== undefined && value === placeholderValue;
-  const displayLabel = showPlaceholderLabel ? label : selectedOption?.label;
+  const displayLabel = showPlaceholderLabel ? label : triggerLabel ?? selectedOption?.label;
 
   return (
     <div className={joinClassNames("select-field", compact && "select-field-compact", placeholderLabel && "select-field-placeholder", className)}>

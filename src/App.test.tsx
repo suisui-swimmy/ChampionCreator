@@ -91,6 +91,32 @@ const renderExampleApp = (): string => renderToStaticMarkup(
   />,
 );
 
+describe("entry ability rank dropdowns", () => {
+  it("keeps the rank menu within Radix's available height", () => {
+    const css = readFileSync(new URL("./styles.css", import.meta.url), "utf8");
+    expect(css).toMatch(/\.rank-select-content\s*\{[^}]*max-height:\s*var\(--radix-select-content-available-height\);/);
+    expect(css).toMatch(/\.rank-select-content\s*>\s*\.select-viewport\s*\{[^}]*min-height:\s*0;/);
+  });
+
+  it.each([
+    [undefined, "+1"],
+    [-6, "-6"],
+    [0, "0"],
+    ["auto", "+1"],
+  ] as const)("renders the selected Special Order rank %s as %s", (rank, text) => {
+    const target = {
+      ...createDefaultTargetForm(),
+      pokemonInput: "メガシャリタツ",
+      pokemonCanonicalName: "Tatsugiri-Curly-Mega",
+      abilityInput: "とくじょう",
+      ...(rank === undefined ? {} : { rankInputs: { spa: rank } }),
+    };
+    const html = renderToStaticMarkup(<App initialTargetForm={target} initialScenarioForms={[]} usageData={null} />);
+    expect(html).toContain(`aria-label="Cランク: ${text}"`);
+    expect(html).toContain('aria-label="Bランク: 0"');
+  });
+});
+
 const countClassToken = (html: string, token: string): number => (
   Array.from(html.matchAll(/class="([^"]*)"/g)).filter((match) => (
     (match[1] ?? "").split(/\s+/).includes(token)

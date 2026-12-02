@@ -36,7 +36,8 @@ export type StatKey = "hp" | "atk" | "def" | "spa" | "spd" | "spe";
 export type DefenceSearchStatKey = "hp" | "def" | "spd";
 
 export type StatTable<T = number> = Record<StatKey, T>;
-export type StatBoostTable = Partial<Record<Exclude<StatKey, "hp">, number>>;
+export type RankStat = Exclude<StatKey, "hp">;
+export type StatBoostTable = Partial<Record<RankStat, number>>;
 export type PokemonStatus = "none" | "slp" | "psn" | "brn" | "frz" | "par" | "tox";
 export type GameType = "singles" | "doubles";
 
@@ -130,6 +131,8 @@ export interface ScenarioHit {
   critical: boolean;
   attackerBoosts: StatBoostTable;
   defenderBoosts: StatBoostTable;
+  attackerEntryBoostsSuppressed?: readonly RankStat[];
+  defenderEntryBoostsSuppressed?: readonly RankStat[];
   attackerSide: SideState;
   defenderSide: SideState;
 }

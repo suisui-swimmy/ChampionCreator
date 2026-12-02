@@ -159,6 +159,12 @@ try {
       throw new Error("Upstream provides Mega ability data; audit and narrow or retire the Special Order patch");
     }
   }
+  if (patches.some((patch) => patch.id === "cc-entry-ranks-v1")) {
+    const gen9 = await readFile(join(checkoutPath, "calc/src/mechanics/gen789.ts"), "utf8");
+    if (nativePokemonSource.includes("entryBoostsSuppressed") || gen9.includes("function prepareSMSSSV(")) {
+      throw new Error("Upstream provides entry-rank preparation or suppression; audit the entry-rank patch");
+    }
+  }
   for (const patch of patches) {
     const patchPath = join(projectRoot, patch.path);
     run("git", ["apply", "--check", patchPath], checkoutPath);

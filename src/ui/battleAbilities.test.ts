@@ -133,7 +133,7 @@ describe("explicit battle abilities", () => {
 });
 
 describe("battle ability save compatibility", () => {
-  it("keeps frozen s3 damage, retires its support card, and round-trips to s4 idempotently", async () => {
+  it("keeps frozen s3 damage, retires its support card, and round-trips to s5 idempotently", async () => {
     const old = JSON.parse(readFileSync(new URL("../share/testFixtures/ally-support.s3.json", import.meta.url), "utf8"));
     const { document } = await decodeSharedAdjustment(old.token);
     const input = buildDefenceSearchInput(document.target, document.scenarios);
@@ -142,7 +142,7 @@ describe("battle ability save compatibility", () => {
     expect(calculateSmogonHit(input.build, input.scenarios[0].hits[0], input.scenarios[0].hits[0].field!).damageRolls).toEqual(old.damageRolls);
     expect(parseShareStateDocument(JSON.stringify(document))).toEqual(document);
     const token = await encodeSharedAdjustment(document, { app: "0.35.0", calc: "test" });
-    expect(token.startsWith("s4.")).toBe(true);
+    expect(token.startsWith("s5.")).toBe(true);
     expect(comparableShareJson((await decodeSharedAdjustment(token)).document)).toBe(comparableShareJson(document));
   });
 

@@ -2502,6 +2502,16 @@ input {
   padding: 4px;
 }
 
+.rank-select-content {
+  min-width: max(var(--radix-select-trigger-width), 4.5rem);
+  max-width: none;
+  max-height: var(--radix-select-content-available-height);
+}
+
+.rank-select-content > .select-viewport {
+  min-height: 0;
+}
+
 .select-item {
   position: relative;
   display: grid;
@@ -3135,8 +3145,18 @@ textarea {
 }
 
 .target-rank-field .select-trigger {
+  display: flex;
+  justify-content: space-between;
   height: 28px;
-  padding: 0 5px 0 7px;
+  padding-inline: clamp(2px, (100% - 2.25ch - 14px) / 2, 6px);
+}
+
+.target-rank-field .select-trigger-icon {
+  min-width: 0;
+}
+
+.target-rank-field .disclosure-chevron {
+  max-width: 100%;
 }
 
 .target-rank-placeholder {

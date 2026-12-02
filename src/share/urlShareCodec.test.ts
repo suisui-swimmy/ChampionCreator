@@ -11,10 +11,10 @@ const createShareTestDocument: typeof createLegacyShareTestDocument = (fixture) 
 const provenance = { app: "0.31.3", calc: "test" };
 const encode = (document: Parameters<typeof encodeSharedAdjustment>[0]) => encodeSharedAdjustment(document, provenance);
 const decode = async (token: string) => (await decodeSharedAdjustment(token)).document;
-const tokenFrom = (value: unknown, version: unknown = provenance) => {
+const tokenFrom = (value: unknown, source: unknown = provenance, version = 1) => {
   const envelope = typeof value === "object" && value !== null && !Array.isArray(value)
-    ? { ...value, v: version } : value;
-  return `s1.${gzipSync(JSON.stringify(envelope)).toString("base64url")}`;
+    ? { ...value, v: source } : value;
+  return `s${version}.${gzipSync(JSON.stringify(envelope)).toString("base64url")}`;
 };
 
 describe("URL share transport", () => {
@@ -36,7 +36,7 @@ describe("URL share transport", () => {
   it("requires valid source versions and rejects the retired probe format", async () => {
     const original = createShareTestDocument(SHARE_TEST_CASES[0]);
     const token = await encode(original);
-    await expect(decodeSharedAdjustment(token.replace("s4.", "p1."))).rejects.toThrow("バージョン");
+    await expect(decodeSharedAdjustment(token.replace("s5.", "p1."))).rejects.toThrow("バージョン");
     expect(() => encodeSharedAdjustment(original, { app: "<invalid>", calc: "test" })).toThrow("作成バージョン");
     await expect(decodeSharedAdjustment(tokenFrom({ s: 13, t: {}, c: [] }, { app: "0.31.3" }))).rejects.toThrow("作成バージョン");
   });
@@ -51,7 +51,24 @@ describe("URL share transport", () => {
     expect(new Set(restored.scenarios.flatMap((s) => s.attacks.map((a) => a.id))).size)
       .toBe(restored.scenarios.reduce((n, s) => n + s.attacks.length, 0));
     expect(JSON.stringify(original)).toBe(before);
-    expect(token).toMatch(/^s4\.[A-Za-z0-9_-]+$/);
+    expect(token).toMatch(/^s5\.[A-Za-z0-9_-]+$/);
+  });
+
+  it("retains legacy additive ranks from s4 and new rank selections from s5", async () => {
+    const token = tokenFrom({ s: 16, t: { boosts: { spa: 2 } }, c: [{ attacks: [{ attackerBoosts: { spa: -2 } }] }] },
+      provenance, 4);
+    const legacy = await decode(token);
+    expect(legacy.target.boosts.spa).toBe(2);
+    expect(legacy.target.rankInputs).toBeUndefined();
+    expect(legacy.scenarios[0].attacks[0].attackerBoosts.spa).toBe(-2);
+    expect(legacy.scenarios[0].attacks[0].opponentRankInputs).toBeUndefined();
+
+    legacy.target.rankInputs = { atk: "auto", spa: -6 };
+    const attack = legacy.scenarios[0].attacks[0];
+    attack.opponentRankInputs = { atk: 0 };
+    attack.defenceTargetRankInputs = { def: "auto" };
+    attack.offenseTargetRankInputs = { spa: 6 };
+    expect(comparableShareJson(await decode(await encode(legacy)))).toBe(comparableShareJson(legacy));
   });
 
   it("preserves manual types, power, levels, HP-event order, beat-up slots, and disabled scenarios", async () => {
@@ -78,7 +95,7 @@ describe("URL share transport", () => {
 
   it("rejects unsupported versions, bad alphabet, truncation, and too-long tokens", async () => {
     const token = await encode(createShareTestDocument(SHARE_TEST_CASES[0]));
-    await expect(decode(token.replace("s4.", "s5."))).rejects.toThrow("バージョン");
+    await expect(decode(token.replace("s5.", "s6."))).rejects.toThrow("バージョン");
     await expect(decode(`${token}%20`)).rejects.toThrow("不正");
     await expect(decode(token.slice(0, -10))).rejects.toThrow();
     await expect(decode("s1." + "A".repeat(MAX_SHARE_TOKEN_LENGTH))).rejects.toThrow("長すぎ");
