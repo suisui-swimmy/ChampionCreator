@@ -238,13 +238,17 @@ describe("shareState", () => {
         ...scenario.attacks[0],
         attackerPokemonInput: "メガシャリタツ",
         attackerPokemonCanonicalName: "Tatsugiri-Droopy-Mega",
+        attackerAbilityInput: "とくじょう",
       }],
     }];
 
     const parsed = parseShareStateDocument(stringifyShareStateDocument(target, scenarios));
 
     expect(parsed.target.pokemonCanonicalName).toBe("Magearna-Original-Mega");
-    expect(parsed.scenarios[0].attacks[0].attackerPokemonCanonicalName).toBe("Tatsugiri-Droopy-Mega");
+    expect(parsed.scenarios[0].attacks[0]).toMatchObject({
+      attackerPokemonCanonicalName: "Tatsugiri-Droopy-Mega",
+      attackerAbilityInput: "とくじょう",
+    });
   });
 
   it("keeps saved ordinary Floette separate from Eternal Flower regardless of usage source mappings", () => {

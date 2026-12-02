@@ -102,7 +102,7 @@ Pokemon Champions の Stat Points / SP を探索単位にしています。
 
 計算経路は、固定upstreamのnative対応、戦闘中の効果が完全に同じと確認した限定的なexact alias、再現可能なCC compatibility patchに分かれます。metadataが入力候補へ存在することと、そのmechanicsを計算できることは別です。似た効果への代用や、未対応効果を無効果として通すことは計算対応に含めません。
 
-現在の依存は`@smogon/calc@0.11.0`のupstream `e7fd7e59f3eef7ea42fba3c8b83261cb4a14109d`（監査日2026-09-11）をbaseとする[`smogon-calc-0.11.0-e7fd7e5-cc-champions-moves-v1.tgz`](vendor/smogon-calc-0.11.0-e7fd7e5-cc-champions-moves-v1.tgz)です。patchの適用順、出典、artifactのSHA-256 / integrity、native化時の撤去条件は[`smogon-calc-compat.json`](vendor/smogon-calc-compat.json)、採用判断は[監査記録](vendor/smogon-calc-audit-2026-09-11.md)にあります。Gen9の特性無視判定・通常タイプ上書き・次の4技を補完し、native対応とpatchを二重適用しません。
+現在の依存は`@smogon/calc@0.11.0`のupstream `e7fd7e59f3eef7ea42fba3c8b83261cb4a14109d`（監査日2026-09-11）をbaseとする[`smogon-calc-0.11.0-e7fd7e5-cc-special-order-v1.tgz`](vendor/smogon-calc-0.11.0-e7fd7e5-cc-special-order-v1.tgz)です。patchの適用順、出典、artifactのSHA-256 / integrity、native化時の撤去条件は[`smogon-calc-compat.json`](vendor/smogon-calc-compat.json)、採用判断は[監査記録](vendor/smogon-calc-audit-2026-09-11.md)にあります。Gen9の特性無視判定・通常タイプ上書き・次の4技・「とくじょう」の登場時効果を補完し、native対応とpatchを二重適用しません。
 
 <a id="championsの技データ補完"></a>
 
@@ -120,6 +120,8 @@ Pokemon Champions の Stat Points / SP を探索単位にしています。
 威力欄と耐久・火力の計算は同じCalcデータを使います。既存の任意威力に対応する技の設定には影響しません。でんこうそうげきのパンチ判定は、てつのこぶし・パンチグローブなどの既存Calc処理と、接触反動の判定にも反映します。
 
 - `はどうのぼうご`は、接触技の最終ダメージを半減し、`えんかく`または`パンチグローブ`で非接触扱いになった技には適用しません。接触半減・`かがくへんかガス`・`とくせいガード`はnative経路で評価し、Gen9で不足する`かたやぶり`系と特性を無視する技の対象リストだけを補完します。補完は参照済みPokemon Showdown実装に合わせた暫定対応で、実機仕様または同等のGen9 native対応時に再監査します
+- `みずがため`は、みず技を受けた後の防御ランク2段階上昇を、同じ技の後続ヒットでCalcが評価します。次の攻撃カードにも上昇を引き継ぐ場合は、そのカードに発動後の防御ランクを指定します。
+- `とくじょう`は登場時の特攻ランク上昇を含めて計算します。入力した特攻ランクに1段階を足し、上限は+6です。連続技の途中や同じ攻撃の繰り返しで上昇を重ねません。相手が`かがくへんかガス`の場合は発動を抑え、`とくせいガード`を持っていれば発動します。交代履歴は扱いません。
 - `ふとうのけん`・`ふくつのたて`は、既存の保存条件との互換性のため発動済みとしてCalcへ渡します。入力ランクに対するA／Bの1段階上昇と上限処理はCalc内で1回だけ行います。`ドラゴンスキン`はnative修正により、ノーマル技だけをドラゴンへ変換・強化し、他タイプの技を強化しません
 
 4技のpatchは、CCの実行経路が同等のnative metadataを消費するようになった時点で該当entryを個別に撤去します。Gen0だけの対応ではGen9用patchを撤去しません。通常タイプ上書きと特性無視のpatchも、それぞれ同等のnative対応を確認して撤去します。
@@ -314,7 +316,7 @@ Pokémon Champions、Z-A、過去作を含む公式ゲーム由来の入力デ�
 
 フォーム・特性などのmetadataは明示manifestとvalidatorでCalcより先に扱う場合があります。`metadata-supported`はデータとして存在すること、`engine-supported`は利用できるエンジン経路があること、`calculation-supported`はその値とmechanicsを実際の計算経路が消費することを区別します。入力候補へ表示されることだけで、ゲーム内実装やすべての特殊効果への対応を保証しません。
 
-メガシンカ後の特性は、全97フォームを明示manifestで管理し、確定88フォームではそのフォーム固有の特性を自動入力します。現行データで未確定のメガヒードラン、メガダークライ、メガジガルデ、メガマギアナ、メガゼラオラ、メガシャリタツ（canonicalでは9フォーム）は自動入力せず空欄を維持し、ドロップダウンにはメガシンカ前の特性候補を表示します。Calc更新や公式発表時にmanifestを監査し、特性が確定したフォームから通常の自動入力へ移します。
+メガシンカ後の特性は、全97フォームを明示manifestで管理し、確定92フォームではそのフォーム固有の特性を自動入力します。メガヒードランは「みずがため」、メガシャリタツの3つの姿はすべて「とくじょう」です。未確定のメガダークライ、メガジガルデ、メガマギアナ（2フォーム）、メガゼラオラの計5フォームは自動入力せず空欄を維持し、ドロップダウンにはメガシンカ前の特性候補を表示します。Calc更新や公式発表時にmanifestを監査し、特性が確定したフォームから通常の自動入力へ移します。
 
 <a id="dynamax--gigantamax-note"></a>
 

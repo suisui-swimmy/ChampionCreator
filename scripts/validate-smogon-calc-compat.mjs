@@ -119,6 +119,10 @@ assert(auraGuardOption?.label === "はどうのぼうご", "Aura Guard Japanese 
 assert(auraGuardOption?.tags?.includes("damage-modifier"), "Aura Guard must be tagged as a damage modifier");
 
 const expectedMegaSpeciesAbilities = {
+  "Heatran-Mega": "Water Compaction",
+  "Tatsugiri-Curly-Mega": "Special Order",
+  "Tatsugiri-Droopy-Mega": "Special Order",
+  "Tatsugiri-Stretchy-Mega": "Special Order",
   "Absol-Mega-Z": "Sharpness",
   "Garchomp-Mega-Z": "Levitate",
   "Lucario-Mega-Z": AURA_GUARD,

@@ -82,10 +82,10 @@ for (const [field, value] of Object.entries({
 
 const expectedMegaManifestSummary = {
   totalForms: 97,
-  confirmed: 88,
-  unconfirmed: 9,
+  confirmed: 92,
+  unconfirmed: 5,
 };
-const expectedMegaManifestSignature = "c41e929f2d2d18fa9d24f52a44f58eb3d05d9e4e1ceff3173dc732c2e0d89de5";
+const expectedMegaManifestSignature = "ae32383d16f9fa518bc4c93851639f2cfb03d422d81f11bf62721a534dc9003a";
 if (megaPokemonOptions.length !== expectedMegaManifestSummary.totalForms) {
   errors.push(`pokemon-options Mega form count mismatch: ${megaPokemonOptions.length} != ${expectedMegaManifestSummary.totalForms}`);
 }
@@ -177,6 +177,10 @@ const expectedMegaCorrections = new Map([
   ["Lucario-Mega-Z", "Aura Guard"],
   ["Golisopod-Mega", "Tough Claws"],
   ["Baxcalibur-Mega", "Thermal Exchange"],
+  ["Heatran-Mega", "Water Compaction"],
+  ["Tatsugiri-Curly-Mega", "Special Order"],
+  ["Tatsugiri-Droopy-Mega", "Special Order"],
+  ["Tatsugiri-Stretchy-Mega", "Special Order"],
 ]);
 for (const [showdownName, ability] of expectedMegaCorrections) {
   const entry = megaManifestByShowdownName.get(showdownName);
@@ -187,12 +191,8 @@ for (const [showdownName, ability] of expectedMegaCorrections) {
 
 const expectedUnconfirmedMegaNames = [
   "Darkrai-Mega",
-  "Heatran-Mega",
   "Magearna-Mega",
   "Magearna-Original-Mega",
-  "Tatsugiri-Curly-Mega",
-  "Tatsugiri-Droopy-Mega",
-  "Tatsugiri-Stretchy-Mega",
   "Zeraora-Mega",
   "Zygarde-Mega",
 ];

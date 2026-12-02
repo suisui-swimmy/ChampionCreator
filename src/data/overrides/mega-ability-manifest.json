@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "kind": "mega-ability-manifest",
-  "dataVersion": "champions-mega-abilities-2026-09-09",
+  "dataVersion": "champions-mega-abilities-2026-12-02",
   "source": {
-    "authority": "user-provided Champions Mega ability table",
-    "applicableVersion": "Pokemon Champions announced roster as of 2026-09-09",
-    "checkedAt": "2026-09-09",
+    "authority": "Champions Mega ability table and dated references",
+    "applicableVersion": "Pokemon Champions announced roster as of 2026-12-02",
+    "checkedAt": "2026-12-02",
     "canonicalBasis": "src/data/generated/pokemon-options.gen.json",
     "calcBase": "e7fd7e59f3eef7ea42fba3c8b83261cb4a14109d",
     "references": [
@@ -31,13 +31,24 @@
         "kind": "damage-calc-native-implementation",
         "url": "https://github.com/smogon/damage-calc/commit/111407c919c2c886688db704ae97376e768b72e4",
         "commit": "111407c919c2c886688db704ae97376e768b72e4"
+      },
+      {
+        "kind": "champions-mega-abilities",
+        "url": "https://www.serebii.net/pokemonchampions/megaabilities.shtml",
+        "checkedAt": "2026-12-02",
+        "abilities": {
+          "Heatran-Mega": "Water Compaction",
+          "Tatsugiri-Curly-Mega": "Special Order",
+          "Tatsugiri-Droopy-Mega": "Special Order",
+          "Tatsugiri-Stretchy-Mega": "Special Order"
+        }
       }
     ]
   },
   "summary": {
     "totalForms": 97,
-    "confirmed": 88,
-    "unconfirmed": 9
+    "confirmed": 92,
+    "unconfirmed": 5
   },
   "entries": [
     {
@@ -282,8 +293,8 @@
     },
     {
       "showdownName": "Heatran-Mega",
-      "status": "unconfirmed",
-      "ability": null
+      "status": "confirmed",
+      "ability": "Water Compaction"
     },
     {
       "showdownName": "Heracross-Mega",
@@ -487,18 +498,18 @@
     },
     {
       "showdownName": "Tatsugiri-Curly-Mega",
-      "status": "unconfirmed",
-      "ability": null
+      "status": "confirmed",
+      "ability": "Special Order"
     },
     {
       "showdownName": "Tatsugiri-Droopy-Mega",
-      "status": "unconfirmed",
-      "ability": null
+      "status": "confirmed",
+      "ability": "Special Order"
     },
     {
       "showdownName": "Tatsugiri-Stretchy-Mega",
-      "status": "unconfirmed",
-      "ability": null
+      "status": "confirmed",
+      "ability": "Special Order"
     },
     {
       "showdownName": "Tyranitar-Mega",

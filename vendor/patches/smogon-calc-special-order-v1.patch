@@ -1,0 +1,99 @@
+diff --git a/calc/src/data/abilities.ts b/calc/src/data/abilities.ts
+--- a/calc/src/data/abilities.ts
++++ b/calc/src/data/abilities.ts
+@@ -344,6 +344,7 @@
+   'Fire Mane',
+   'Mega Sol',
+   'Piercing Drill',
++  'Special Order',
+   'Spicy Spray',
+ ]);
+ 
+diff --git a/calc/src/data/species.ts b/calc/src/data/species.ts
+--- a/calc/src/data/species.ts
++++ b/calc/src/data/species.ts
+@@ -10305,7 +10305,7 @@
+     types: ['Fire', 'Steel'],
+     bs: {hp: 91, at: 120, df: 106, sa: 175, sd: 141, sp: 67},
+     weightkg: 570.0,
+-    abilities: {0: 'Flash Fire'},
++    abilities: {0: 'Water Compaction'},
+     baseSpecies: 'Heatran',
+   },
+   'Lucario-Mega-Z': {
+@@ -10429,21 +10429,21 @@
+     types: ['Dragon', 'Water'],
+     bs: {hp: 68, at: 65, df: 90, sa: 135, sd: 125, sp: 92},
+     weightkg: 24,
+-    abilities: {0: 'Commander'},
++    abilities: {0: 'Special Order'},
+     baseSpecies: 'Tatsugiri',
+   },
+   'Tatsugiri-Droopy-Mega': {
+     types: ['Dragon', 'Water'],
+     bs: {hp: 68, at: 65, df: 90, sa: 135, sd: 125, sp: 92},
+     weightkg: 24,
+-    abilities: {0: 'Commander'},
++    abilities: {0: 'Special Order'},
+     baseSpecies: 'Tatsugiri',
+   },
+   'Tatsugiri-Stretchy-Mega': {
+     types: ['Dragon', 'Water'],
+     bs: {hp: 68, at: 65, df: 90, sa: 135, sd: 125, sp: 92},
+     weightkg: 24,
+-    abilities: {0: 'Commander'},
++    abilities: {0: 'Special Order'},
+     baseSpecies: 'Tatsugiri',
+   },
+   'Victreebel-Mega': {
+diff --git a/calc/src/pokemon.ts b/calc/src/pokemon.ts
+--- a/calc/src/pokemon.ts
++++ b/calc/src/pokemon.ts
+@@ -78,7 +78,7 @@
+     this.level = gen.num === 0 ? 50 : options.level || 100;
+     this.gender = options.gender || this.species.gender || 'M';
+     this.ability = options.ability || this.species.abilities?.[0] || undefined;
+-    this.abilityOn = !!options.abilityOn;
++    this.abilityOn = options.abilityOn ?? (gen.num === 9 && this.hasAbility('Special Order'));
+ 
+     this.isDynamaxed = options.isDynamaxed;
+     this.dynamaxLevel = this.isDynamaxed
+diff --git a/calc/src/mechanics/util.ts b/calc/src/mechanics/util.ts
+--- a/calc/src/mechanics/util.ts
++++ b/calc/src/mechanics/util.ts
+@@ -260,6 +260,13 @@
+     } else {
+       source.boosts.atk = Math.min(6, source.boosts.atk + 1);
+     }
++  }
++}
++
++export function checkSpecialOrder(source: Pokemon, opponent: Pokemon) {
++  if (source.hasAbility('Special Order') && source.abilityOn &&
++      (!opponent.hasAbility('Neutralizing Gas') || source.hasItem('Ability Shield'))) {
++    source.boosts.spa = Math.min(6, source.boosts.spa + 1);
+   }
+ }
+ 
+diff --git a/calc/src/mechanics/gen789.ts b/calc/src/mechanics/gen789.ts
+--- a/calc/src/mechanics/gen789.ts
++++ b/calc/src/mechanics/gen789.ts
+@@ -24,6 +24,7 @@
+   checkInfiltrator,
+   checkIntimidate,
+   checkIntrepidSword,
++  checkSpecialOrder,
+   checkItem,
+   checkMultihitBoost,
+   checkSeedBoost,
+@@ -83,6 +84,10 @@
+   checkDownload(defender, attacker, field.isWonderRoom);
+   checkIntrepidSword(attacker, gen);
+   checkIntrepidSword(defender, gen);
++  if (gen.num === 9 && !attacker.hasAbility('Parental Bond (Child)')) {
++    checkSpecialOrder(attacker, defender);
++    checkSpecialOrder(defender, attacker);
++  }
+ 
+   checkWindRider(attacker, field.attackerSide);
+   checkWindRider(defender, field.defenderSide);

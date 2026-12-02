@@ -137,6 +137,7 @@ const MANUAL_MOVE_LABELS_JA = {
 
 const SPECIAL_ABILITY_LABELS_JA = {
   auraguard: "はどうのぼうご",
+  specialorder: "とくじょう",
   noability: "とくせいなし",
   dragonize: "ドラゴンスキン",
   eelevate: "うなぎのぼり",
@@ -798,7 +799,7 @@ const abilityTags = (ability) => {
   if (["levitate", "eelevate", "flashfire", "sapsipper", "voltabsorb", "waterabsorb", "stormdrain", "dryskin", "eartheater"].includes(id)) {
     tags.push("immunity");
   }
-  if (["intimidate", "defiant", "competitive", "protosynthesis", "quarkdrive", "supremeoverlord"].includes(id)) tags.push("stat-modifier");
+  if (["intimidate", "defiant", "competitive", "specialorder", "protosynthesis", "quarkdrive", "supremeoverlord"].includes(id)) tags.push("stat-modifier");
   if (["battlebond", "commander", "forecast", "multitype", "powerconstruct", "schooling", "stancechange", "zenmode"].includes(id)) {
     tags.push("form-change", "manual-review");
   }

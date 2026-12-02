@@ -1024,6 +1024,59 @@ const compatibilityAuraGuardDefender = makeCompatibilityBuild("compat-aura-guard
 
 describe("confirmed Mega abilities", () => {
   it.each([
+    ["Surf", 0, "Synchronize", undefined, 1],
+    ["Surf", 6, "Synchronize", undefined, 6],
+    ["Surf", -2, "Neutralizing Gas", undefined, -2],
+    ["Surf", 0, "Neutralizing Gas", "Ability Shield", 1],
+    ["Water Shuriken", 0, "Synchronize", undefined, 1],
+    ["Waterfall", 0, "Synchronize", undefined, 1],
+  ] as const)("evaluates Special Order for %s at %+i against %s with %s", (
+    move, startingStage, opposingAbility, item, expectedStage,
+  ) => {
+    const mega = makeCompatibilityBuild("tatsugiri", { pokemon: "Tatsugiri-Curly-Mega", ability: "とくじょう", item });
+    const target = makeCompatibilityBuild("target", { ability: opposingAbility });
+    const attack = {
+      ...makeCompatibilityHit("entry", mega, move, { moveHits: move === "Water Shuriken" ? 3 : undefined }),
+      attackerBoosts: { spa: startingStage },
+    };
+    const result = calculateSmogonHit(target, attack, compatibilityFieldState);
+    const baseline = calculate(gen,
+      toSmogonPokemon({ ...mega, ability: mustResolve("ability", "Run Away") }, { spa: expectedStage }),
+      toSmogonPokemon(target), new Move(gen, move, { hits: attack.moveHits }),
+    );
+    expect(result.damageRolls).toEqual(flattenDamageRolls(baseline.damage));
+    if (move === "Surf" && startingStage === 0 && !item) {
+      expect(result.damageRange).toMatchObject({ min: 189, max: 223 });
+    }
+  });
+
+  it("applies the Mega defender's entry boost only once across Parental Bond hits", () => {
+    const attacker = makeCompatibilityBuild("parent", { ability: "Parental Bond" });
+    const mega = makeCompatibilityBuild("tatsugiri", { pokemon: "Tatsugiri-Stretchy-Mega" });
+    const hit = makeCompatibilityHit("punishment", attacker, "Punishment");
+    const result = calculateSmogonHit(mega, hit, compatibilityFieldState);
+    const baseline = calculate(gen, toSmogonPokemon(attacker),
+      toSmogonPokemon({ ...mega, ability: mustResolve("ability", "Run Away") }, { spa: 1 }),
+      new Move(gen, "Punishment"),
+    );
+    expect(result.damageRolls).toEqual(flattenDamageRolls(baseline.damage));
+    const inactive = toSmogonPokemon(mega, {}, false);
+    expect(calculate(gen, inactive, toSmogonPokemon(attacker), new Move(gen, "Surf")).attacker.boosts.spa).toBe(0);
+  });
+
+  it("uses Water Compaction after Mega Heatran takes the first physical Water hit", () => {
+    const mega = makeCompatibilityBuild("heatran", { pokemon: "メガヒードラン", ability: "みずがため" });
+    const parent = makeCompatibilityBuild("parent", { ability: "Parental Bond" });
+    const waterfall = makeCompatibilityHit("waterfall", parent, "Waterfall");
+    const result = calculateSmogonHit(mega, waterfall, compatibilityFieldState);
+    const baseline = calculateSmogonHit({ ...mega, ability: mustResolve("ability", "Run Away") },
+      waterfall, compatibilityFieldState);
+    expect(result.damageRollsByHit?.[0]).toEqual(baseline.damageRollsByHit?.[0]);
+    expect(result.damageRange).toMatchObject({ min: 122, max: 146 });
+    expect(baseline.damageRange).toMatchObject({ min: 136, max: 162 });
+  });
+
+  it.each([
     ["メガグソクムシャ", "かたいツメ", "Golisopod-Mega", "Tough Claws", "First Impression", true],
     ["メガグソクムシャ", "かたいツメ", "Golisopod-Mega", "Tough Claws", "Earthquake", false],
     ["メガセグレイブ", "ねつこうかん", "Baxcalibur-Mega", "Thermal Exchange", "Glaive Rush", false],

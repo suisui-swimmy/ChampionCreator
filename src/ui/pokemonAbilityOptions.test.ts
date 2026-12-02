@@ -34,6 +34,10 @@ describe("getPokemonAbilityInputPlan", () => {
       ["Lucario-Mega-Z", "はどうのぼうご", "Aura Guard"],
       ["Golisopod-Mega", "かたいツメ", "Tough Claws"],
       ["Baxcalibur-Mega", "ねつこうかん", "Thermal Exchange"],
+      ["Heatran-Mega", "みずがため", "Water Compaction"],
+      ["Tatsugiri-Curly-Mega", "とくじょう", "Special Order"],
+      ["Tatsugiri-Droopy-Mega", "とくじょう", "Special Order"],
+      ["Tatsugiri-Stretchy-Mega", "とくじょう", "Special Order"],
     ] as const) {
       expect(getPokemonAbilityInputPlan(showdownName)).toMatchObject({
         isMega: true,
@@ -46,7 +50,6 @@ describe("getPokemonAbilityInputPlan", () => {
 
   it("keeps unconfirmed Mega defaults blank and exposes every pre-Mega ability", () => {
     for (const pokemon of [
-      "Heatran-Mega",
       "Darkrai-Mega",
       "Zygarde-Mega",
       "Zeraora-Mega",
@@ -56,22 +59,6 @@ describe("getPokemonAbilityInputPlan", () => {
         isUnconfirmedMega: true,
         defaultInput: undefined,
         options: expect.arrayContaining([expect.anything()]),
-      });
-    }
-
-    for (const pokemon of [
-      "Tatsugiri-Curly-Mega",
-      "Tatsugiri-Droopy-Mega",
-      "Tatsugiri-Stretchy-Mega",
-    ]) {
-      expect(getPokemonAbilityInputPlan(pokemon)).toMatchObject({
-        isMega: true,
-        isUnconfirmedMega: true,
-        defaultInput: undefined,
-        options: [
-          expect.objectContaining({ canonicalName: "Commander", value: "しれいとう" }),
-          expect.objectContaining({ canonicalName: "Storm Drain", value: "よびみず" }),
-        ],
       });
     }
 
@@ -120,12 +107,8 @@ describe("getPokemonAbilityInputPlan", () => {
       .sort())
       .toEqual([
         "Darkrai-Mega",
-        "Heatran-Mega",
         "Magearna-Mega",
         "Magearna-Original-Mega",
-        "Tatsugiri-Curly-Mega",
-        "Tatsugiri-Droopy-Mega",
-        "Tatsugiri-Stretchy-Mega",
         "Zeraora-Mega",
         "Zygarde-Mega",
       ]);
@@ -134,27 +117,23 @@ describe("getPokemonAbilityInputPlan", () => {
     ))).toBe(true);
   });
 
-  it("keeps the tracked Mega manifest at 97 forms with 88 confirmed and 9 unconfirmed", () => {
+  it("keeps the tracked Mega manifest at 97 forms with 92 confirmed and 5 unconfirmed", () => {
     expect(megaAbilityManifestPayload.summary).toEqual({
       totalForms: 97,
-      confirmed: 88,
-      unconfirmed: 9,
+      confirmed: 92,
+      unconfirmed: 5,
     });
     expect(megaAbilityManifestPayload.entries).toHaveLength(97);
-    expect(megaAbilityManifestPayload.entries.filter((entry) => entry.status === "confirmed")).toHaveLength(88);
-    expect(megaAbilityManifestPayload.entries.filter((entry) => entry.status === "unconfirmed")).toHaveLength(9);
+    expect(megaAbilityManifestPayload.entries.filter((entry) => entry.status === "confirmed")).toHaveLength(92);
+    expect(megaAbilityManifestPayload.entries.filter((entry) => entry.status === "unconfirmed")).toHaveLength(5);
     expect(megaAbilityManifestPayload.entries
       .filter((entry) => entry.status === "unconfirmed")
       .map((entry) => entry.showdownName)
       .sort())
       .toEqual([
         "Darkrai-Mega",
-        "Heatran-Mega",
         "Magearna-Mega",
         "Magearna-Original-Mega",
-        "Tatsugiri-Curly-Mega",
-        "Tatsugiri-Droopy-Mega",
-        "Tatsugiri-Stretchy-Mega",
         "Zeraora-Mega",
         "Zygarde-Mega",
       ]);

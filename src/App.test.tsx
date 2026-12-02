@@ -667,7 +667,7 @@ describe("App", () => {
     expect(getPokemonUsageDefaultInputValues("Tatsugiri-Curly-Mega", {
       data,
       format: "Singles",
-    }).abilityInput).toBeUndefined();
+    }).abilityInput).toBe("とくじょう");
     expect(getPokemonUsageDefaultInputValues("Magearna-Mega", {
       data: null,
       format: "Singles",
@@ -675,7 +675,7 @@ describe("App", () => {
     expect(getPokemonUsageDefaultInputValues("Heatran-Mega", {
       data: null,
       format: "Singles",
-    }).abilityInput).toBeUndefined();
+    }).abilityInput).toBe("みずがため");
     expect(getPokemonUsageDefaultInputValues("Whimsicott", { data, format: "Singles" })).toEqual({
       moveInput: "ムーンフォース",
       natureInput: undefined,
@@ -972,7 +972,7 @@ describe("App", () => {
       context,
     );
     expect(tatsugiriAttacker.attackerAbilityInput).toBe("しれいとう");
-    const unconfirmedMegaAttacker = applyUsageDefaultsForAttackPokemonSelection(
+    const megaTatsugiriAttacker = applyUsageDefaultsForAttackPokemonSelection(
       tatsugiriAttacker,
       "メガシャリタツ",
       "Tatsugiri-Curly-Mega",
@@ -980,7 +980,7 @@ describe("App", () => {
       context,
       "Tatsugiri",
     );
-    expect(unconfirmedMegaAttacker.attackerAbilityInput).toBe("");
+    expect(megaTatsugiriAttacker.attackerAbilityInput).toBe("とくじょう");
 
     const previousAutoSupport = applyUsageDefaultsForAttackPokemonSelection(
       {
@@ -2158,7 +2158,7 @@ describe("App", () => {
       expect(guideHtml).toContain(`href="https://github.com/suisui-swimmy/ChampionCreator#${section}"`);
     }
     expect(guideHtml).toContain('href="/privacy/"');
-    for (const specification of ["フラエッテ", "メガヒードラン", "メガルカリオZ", "はどうのぼうご", "確定済みの88フォーム", "全97フォーム", "ボディプレス", "イカサマ", "個体値は全能力31固定", "@smogon/calc", "Firestore", "Worker", "outbox", "tombstone", "HBD/(B+D)", "Showdown EV", "userId + deviceId"]) {
+    for (const specification of ["フラエッテ", "メガヒードラン", "メガルカリオZ", "はどうのぼうご", "確定済みの92フォーム", "全97フォーム", "ボディプレス", "イカサマ", "個体値は全能力31固定", "@smogon/calc", "Firestore", "Worker", "outbox", "tombstone", "HBD/(B+D)", "Showdown EV", "userId + deviceId"]) {
       expect(guideHtml).not.toContain(specification);
     }
     expect(guideHtml).toContain('class="guide-notes-list"');

@@ -149,6 +149,16 @@ try {
       throw new Error("Upstream may now provide a projected Champions move update; audit and narrow or retire the move patch");
     }
   }
+  if (patches.some((patch) => patch.id === "cc-special-order-v1")) {
+    const [abilities, species] = await Promise.all([
+      readFile(join(checkoutPath, "calc/src/data/abilities.ts"), "utf8"),
+      readFile(join(checkoutPath, "calc/src/data/species.ts"), "utf8"),
+    ]);
+    if (abilities.includes("'Special Order'") || species.includes("'Special Order'")
+      || /'Heatran-Mega':\s*\{[\s\S]*?baseSpecies: 'Heatran'/.exec(species)?.[0].includes("'Water Compaction'")) {
+      throw new Error("Upstream provides Mega ability data; audit and narrow or retire the Special Order patch");
+    }
+  }
   for (const patch of patches) {
     const patchPath = join(projectRoot, patch.path);
     run("git", ["apply", "--check", patchPath], checkoutPath);

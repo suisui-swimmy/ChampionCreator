@@ -382,6 +382,8 @@ describe("resolveEntity", () => {
     ["ability", "かんつうドリル", "Piercing Drill"],
     ["ability", "とびだすハバネロ", "Spicy Spray"],
     ["ability", "はどうのぼうご", "Aura Guard"],
+    ["ability", "みずがため", "Water Compaction"],
+    ["ability", "とくじょう", "Special Order"],
   ] as const)("keeps non-CAP official data %s selectable", (kind, input, canonicalName) => {
     expect(resolveEntity(kind, input)).toMatchObject({
       status: "exact",
