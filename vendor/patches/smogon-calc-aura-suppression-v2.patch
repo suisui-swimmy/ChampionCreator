@@ -1,0 +1,14 @@
+diff --git a/calc/src/mechanics/gen789.ts b/calc/src/mechanics/gen789.ts
+index b0bb880..4ec050e 100644
+--- a/calc/src/mechanics/gen789.ts
++++ b/calc/src/mechanics/gen789.ts
+@@ -174,7 +174,8 @@ export function calculateSMSSSV(
+     'Water Veil', 'Well-Baked Body', 'White Smoke', 'Wind Rider',
+     'Wonder Guard', 'Wonder Skin'
+   );
+-  const defenderAbilityIgnored = hasBreakableAbility(defender);
++  const defenderAbilityIgnored = hasBreakableAbility(defender) ||
++    (gen.num === 9 && defender.hasAbility('Aura Guard'));
+ 
+   const attackerIgnoresAbility = attacker.hasAbility('Mold Breaker', 'Teravolt', 'Turboblaze');
+   const moveIgnoresAbility = move.named(

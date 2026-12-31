@@ -102,7 +102,7 @@ Pokemon Champions の Stat Points / SP を探索単位にしています。
 
 計算経路は、固定upstreamのnative対応、戦闘中の効果が完全に同じと確認した限定的なexact alias、再現可能なCC compatibility patchに分かれます。metadataが入力候補へ存在することと、そのmechanicsを計算できることは別です。似た効果への代用や、未対応効果を無効果として通すことは計算対応に含めません。
 
-現在の依存は`@smogon/calc@0.11.0`のupstream `e7fd7e59f3eef7ea42fba3c8b83261cb4a14109d`をbaseとする[`smogon-calc-0.11.0-e7fd7e5-cc-toxic-boost-v1.tgz`](vendor/smogon-calc-0.11.0-e7fd7e5-cc-toxic-boost-v1.tgz)です。patchの適用順、出典、artifactのSHA-256 / integrity、native化時の撤去条件は[`smogon-calc-compat.json`](vendor/smogon-calc-compat.json)、baseの採用判断は[監査記録](vendor/smogon-calc-audit-2026-09-11.md)にあります。パッチはGen9の特性無視判定、通常タイプ指定、下記の4技、「どくぼうそう」の威力補正、「とくじょう」の登場時効果、登場時ランクの表示と手動指定を補完します。
+現在の依存は`@smogon/calc@0.12.0`のupstream `1c8d037b818862259d3debbf4ac4ee363b9d8a7a`をbaseとする[`smogon-calc-0.12.0-1c8d037-cc-entry-ranks-v2.tgz`](vendor/smogon-calc-0.12.0-1c8d037-cc-entry-ranks-v2.tgz)です。採用判断、パッチの適用順、出典、artifactのSHA-256 / integrity、撤去条件は[`smogon-calc-compat.json`](vendor/smogon-calc-compat.json)にまとめています。5本のパッチで、Gen9の特性無視判定、通常タイプ指定、下記の4技、登場時ランクの表示と手動指定（「とくじょう」の発動制御を含む）、「どくぼうそう」の威力補正を補完します。
 
 <a id="championsの技データ補完"></a>
 
@@ -321,7 +321,7 @@ Pokémon Champions、Z-A、過去作を含む公式ゲーム由来の入力デ�
 
 フォーム・特性などのmetadataは明示manifestとvalidatorでCalcより先に扱う場合があります。`metadata-supported`はデータとして存在すること、`engine-supported`は利用できるエンジン経路があること、`calculation-supported`はその値とmechanicsを実際の計算経路が消費することを区別します。入力候補へ表示されることだけで、ゲーム内実装やすべての特殊効果への対応を保証しません。
 
-メガシンカ後の特性は、全97フォームを明示manifestで管理し、確定92フォームではそのフォーム固有の特性を自動入力します。メガヒードランは「みずがため」、メガシャリタツの3つの姿はすべて「とくじょう」です。未確定のメガダークライ、メガジガルデ、メガマギアナ（2フォーム）、メガゼラオラの計5フォームは自動入力せず空欄を維持し、ドロップダウンにはメガシンカ前の特性候補を表示します。Calc更新や公式発表時にmanifestを監査し、特性が確定したフォームから通常の自動入力へ移します。
+メガシンカ後の特性は、全97フォームを明示manifestで管理し、確定92フォームではそのフォーム固有の特性を自動入力します。メガヒードランの「みずがため」とメガシャリタツ3姿の「とくじょう」は、固定版CalcのGen9種族データから取得します。未確定のメガダークライ、メガジガルデ、メガマギアナ（2フォーム）、メガゼラオラの計5フォームは自動入力せず空欄を維持し、ドロップダウンにはメガシンカ前の特性候補を表示します。Calc更新や公式発表時にmanifestを監査し、特性が確定したフォームから通常の自動入力へ移します。
 
 <a id="dynamax--gigantamax-note"></a>
 

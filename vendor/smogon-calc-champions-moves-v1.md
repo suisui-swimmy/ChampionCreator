@@ -4,8 +4,8 @@
 
 ## Provenance / scope
 
-- Base: `e7fd7e59f3eef7ea42fba3c8b83261cb4a14109d`、`@smogon/calc@0.11.0`。今回もupstream HEADが同じSHAであることを確認。
-- Reference: [固定SHAのCHAMPIONS_PATCH](https://github.com/smogon/damage-calc/blob/e7fd7e59f3eef7ea42fba3c8b83261cb4a14109d/calc/src/data/moves.ts#L5456-L5491)。明示された仕様はPokemon Championsの4技。
+- Base: 現行の固定SHAは[互換パッチmanifest](smogon-calc-compat.json)を参照。初回適用は`e7fd7e59f3eef7ea42fba3c8b83261cb4a14109d`（`0.11.0`）。
+- Reference: [固定SHAのCHAMPIONS_PATCH](https://github.com/smogon/damage-calc/blob/1c8d037b818862259d3debbf4ac4ee363b9d8a7a/calc/src/data/moves.ts#L5371-L5410)。明示された仕様はPokemon Championsの4技。
 - Runtime: `Generations.get(9)`。この依頼では計算世代、他のChampions技、Side条件、保存schemaを変更しない。
 - Patch: `vendor/patches/smogon-calc-champions-moves-v1.patch`。base / ordered patch queue / SHA256 / artifact integrityは`vendor/smogon-calc-compat.json`を正とする。
 - Support: metadata-supported / engine-supported / calculation-supported。catalogをCalc内部で変更し、既存の威力・パンチ・接触・丸め処理へ渡す。

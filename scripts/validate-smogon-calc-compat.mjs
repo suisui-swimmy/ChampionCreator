@@ -66,8 +66,16 @@ assert(
   "Mega ability manifest is missing the native Aura Guard reference commit",
 );
 assert(
+  megaManifestReferenceCommits.has(provenance.specialOrder?.nativeMetadataCommit),
+  "Mega ability manifest is missing the native M-D reference commit",
+);
+assert(
   !provenance.patches?.some((patch) => patch.id === "cc-aura-guard-v1"),
   "The retired Aura Guard catalog/contact patch must not be applied over native support",
+);
+assert(
+  !provenance.patches?.some((patch) => patch.id === "cc-special-order-v1"),
+  "The retired Special Order patch must not be applied over native form data and entry-rank support",
 );
 assert(
   projectPackage.dependencies?.["@smogon/calc"] === expectedFileDependency,
@@ -118,11 +126,15 @@ assert(auraGuardOption?.showdownName === AURA_GUARD, "Aura Guard ability option 
 assert(auraGuardOption?.label === "はどうのぼうご", "Aura Guard Japanese label mismatch");
 assert(auraGuardOption?.tags?.includes("damage-modifier"), "Aura Guard must be tagged as a damage modifier");
 
-const expectedMegaSpeciesAbilities = {
+const nativeMdMegaAbilities = {
   "Heatran-Mega": "Water Compaction",
   "Tatsugiri-Curly-Mega": "Special Order",
   "Tatsugiri-Droopy-Mega": "Special Order",
   "Tatsugiri-Stretchy-Mega": "Special Order",
+};
+
+const expectedMegaSpeciesAbilities = {
+  ...nativeMdMegaAbilities,
   "Absol-Mega-Z": "Sharpness",
   "Garchomp-Mega-Z": "Levitate",
   "Lucario-Mega-Z": AURA_GUARD,
@@ -162,6 +174,12 @@ for (const [speciesName, abilityName] of Object.entries(expectedMegaSpeciesAbili
     Object.values(species?.abilities ?? {}).includes(abilityName),
     `${speciesName} must include ${abilityName} in its @smogon/calc ability catalog`,
   );
+}
+
+for (const [speciesName, abilityName] of Object.entries(nativeMdMegaAbilities)) {
+  const ability = pokemonAbilities.entries.find((entry) => entry.showdownName === speciesName)?.abilities?.[0];
+  assert(ability?.source === "calc-native" && ability.showdownName === abilityName,
+    `${speciesName} must use its native Gen9 default for generated ability options`);
 }
 
 for (const [moveName, expected] of Object.entries(expectedMoves)) {

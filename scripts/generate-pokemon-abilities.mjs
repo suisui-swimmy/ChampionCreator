@@ -84,6 +84,9 @@ for (const entry of megaAbilityManifestEntries) {
   if (entry.status === "unconfirmed" && entry.ability !== null) {
     throw new Error(`Unconfirmed Mega ability manifest entry must have a null ability: ${entry.showdownName}`);
   }
+  if (entry.source !== undefined && (entry.source !== "calc-native" || entry.status !== "confirmed")) {
+    throw new Error(`Invalid Mega ability manifest source for ${entry.showdownName}: ${entry.source}`);
+  }
   megaAbilityManifestByShowdownName.set(entry.showdownName, entry);
 }
 
@@ -234,7 +237,22 @@ const toAbilityOptionEntry = ({ abilityId, showdownName, slot, isHidden, source,
   };
 };
 
-const toMegaOverrideAbilityEntries = (pokemonOption, manifestEntry) => {
+const toConfirmedMegaAbilityEntries = (pokemonOption, manifestEntry) => {
+  if (manifestEntry.source === "calc-native") {
+    const calcAbility = speciesData[pokemonOption.showdownName]?.abilities?.[0];
+    if (calcAbility !== manifestEntry.ability || !abilityOptionsById.has(toID(calcAbility))) {
+      throw new Error(
+        `Expected Calc default ability ${manifestEntry.ability} for ${pokemonOption.showdownName}, found ${calcAbility ?? "(none)"}`,
+      );
+    }
+    return [toAbilityOptionEntry({
+      abilityId: toID(calcAbility),
+      showdownName: calcAbility,
+      slot: "1",
+      isHidden: false,
+      source: "calc-native",
+    })];
+  }
   const abilityId = toID(manifestEntry.ability);
   const abilityOption = abilityOptionsById.get(abilityId);
   if (!abilityOption) {
@@ -386,7 +404,7 @@ const entries = pokemonOptions.entries.map((pokemonOption) => {
   }
   const manifestEntry = megaAbilityManifestByShowdownName.get(pokemonOption.showdownName);
   const abilities = manifestEntry?.status === "confirmed"
-    ? toMegaOverrideAbilityEntries(pokemonOption, manifestEntry)
+    ? toConfirmedMegaAbilityEntries(pokemonOption, manifestEntry)
     : toPokeapiAbilityEntries(pokemonOption);
   if (manifestEntry?.status === "unconfirmed") {
     megaUnconfirmedPokemon.add(pokemonOption.id);
@@ -444,6 +462,7 @@ const payload = {
     pokeapiMatchedPokemon,
     calcFallbackPokemon: calcFallbackPokemon.size,
     pokeapiConflictFallbackPokemon: pokeapiConflictFallbackPokemon.size,
+    calcNativeMegaPokemon: entries.filter((entry) => entry.abilities.some((ability) => ability.source === "calc-native")).length,
     megaOverridePokemon: megaOverridePokemon.size,
     megaUnconfirmedPokemon: megaUnconfirmedPokemon.size,
     missingAbilityOptions: missingAbilityOptions.size,

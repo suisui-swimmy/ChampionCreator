@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "kind": "smogon-calc-compatibility-build",
-  "patchId": "cc-aura-suppression-v1-type-overrides-v2-champions-moves-v1-special-order-v1-entry-ranks-v1-toxic-boost-v1",
+  "patchId": "cc-aura-suppression-v2-type-overrides-v3-champions-moves-v1-entry-ranks-v2-toxic-boost-v1",
   "packageName": "@smogon/calc",
-  "packageVersion": "0.11.0",
+  "packageVersion": "0.12.0",
   "upstreamRepository": "https://github.com/smogon/damage-calc.git",
-  "upstreamBaseCommit": "e7fd7e59f3eef7ea42fba3c8b83261cb4a14109d",
+  "upstreamBaseCommit": "1c8d037b818862259d3debbf4ac4ee363b9d8a7a",
   "sourcePullRequest": "https://github.com/smogon/damage-calc/pull/855",
   "sourcePullRequestHead": "589015cb5986fc96537c44000ab8a083dc1ef253",
   "showdownReference": "https://github.com/smogon/pokemon-showdown/pull/12275",
@@ -15,11 +15,11 @@
   "upstreamLockfiles": [
     {
       "path": "package-lock.json",
-      "sha256": "1bcb0a123c2a42cb51144a6893438789bec3fbb04f167907fac4b9ac9b161b5a"
+      "sha256": "76bdadcd3b9d378a4c94163f66421e3d1362ba4557eb5a7d730b429c1ddc15a8"
     },
     {
       "path": "calc/package-lock.json",
-      "sha256": "b7e0f82492eb760f58462ad19a5c108fc4fb37b93e3b4663b44079d3c86fb457"
+      "sha256": "97cad7d5e3c9f5f933a1f3aa406d0b85f830817529c0136c2f3c6967eebf299a"
     }
   ],
   "scope": [
@@ -30,17 +30,17 @@
     "Tera including Stellar clears the additional type while preserving the chosen pre-Tera base types",
     "Explicit type state overrides automatic Forecast inference; move activation and failure are outside this snapshot API",
     "CC Gen9 projection of four requested Champions move metadata updates: Snipe Shot 85, Meteor Assault 170, Slash 80, and Double Shock punch flag",
-    "CC Gen9 Mega Heatran and Mega Tatsugiri default abilities and Special Order entry boost",
-    "CC Gen9 shared pre-move preparation and per-stat opt-out of supported entry ability boosts",
+    "Native Gen9 catalog for Water Compaction on Mega Heatran and Special Order on all three Mega Tatsugiri forms",
+    "CC Gen9 shared pre-move preparation, per-stat opt-out of supported entry boosts, and Special Order activation and suppression",
     "CC Gen9 Toxic Boost uses the Champions 2x physical base-power modifier for poison or bad poison"
   ],
   "provisional": [
     "Aura Guard breakable suppression follows the referenced Pokemon Showdown implementation, whose source still marks that flag for confirmation."
   ],
   "artifact": {
-    "path": "vendor/smogon-calc-0.11.0-e7fd7e5-cc-toxic-boost-v1.tgz",
-    "sha256": "ed93fa0109ab67f87328aa5b2fe3656c8f4a0f8ef4b0217c654c6aacaa2b4079",
-    "integrity": "sha512-BU05JlPkVY1TwIU9CVqjRJuJqxh4rfJyU11BsPogqvxS1mzGU/5GnNvRt9AZs3XNOyewcKm/dz4GNIr0TIs3kQ=="
+    "path": "vendor/smogon-calc-0.12.0-1c8d037-cc-entry-ranks-v2.tgz",
+    "sha256": "66c682f1bc1739c135b37b5708063c49d820247c961c8758213835af88377273",
+    "integrity": "sha512-2I0iQmMVEI20T7/BddBiP0J0Z9CpvfchH4Tf4oPDTWhwQbT1ngQxvCb7mQXZ6IP6jVdPyONyR7D//ev5fFzKTg=="
   },
   "buildEnvironment": {
     "node": "24.14.1",
@@ -53,14 +53,14 @@
   },
   "patches": [
     {
-      "id": "cc-aura-suppression-v1",
-      "path": "vendor/patches/smogon-calc-aura-suppression-v1.patch",
-      "sha256": "d37c706cb4e36fc2e0da7601c7736eadfefa4c0e697cd08ac42abf25a20251df"
+      "id": "cc-aura-suppression-v2",
+      "path": "vendor/patches/smogon-calc-aura-suppression-v2.patch",
+      "sha256": "f6988e0b7d1632d7be2519798e44645e95ab457c38ffbd1d5e4e5d7448e3026e"
     },
     {
-      "id": "cc-type-overrides-v2",
-      "path": "vendor/patches/smogon-calc-type-overrides-v2.patch",
-      "sha256": "38ab2adea5f6106ae8a2a290709eee0726783fbfd5703e757d1de52759656dd2"
+      "id": "cc-type-overrides-v3",
+      "path": "vendor/patches/smogon-calc-type-overrides-v3.patch",
+      "sha256": "c2a3fce13d495a64325edd29bf8d88042e92f2c47a7aabd30005271c48facd39"
     },
     {
       "id": "cc-champions-moves-v1",
@@ -68,14 +68,9 @@
       "sha256": "a3a32059ea6441d9e1462de1465a7cbe2e40f64899d79574ad14a7772d3271a2"
     },
     {
-      "id": "cc-special-order-v1",
-      "path": "vendor/patches/smogon-calc-special-order-v1.patch",
-      "sha256": "8d7defc4978e01930bd6ba78da01365f5348b7a497cb7784d509739b3b36e8c1"
-    },
-    {
-      "id": "cc-entry-ranks-v1",
-      "path": "vendor/patches/smogon-calc-entry-ranks-v1.patch",
-      "sha256": "621c52cb018abd01402c3045307a813ff9230673acc2d441d802350590e41b7c"
+      "id": "cc-entry-ranks-v2",
+      "path": "vendor/patches/smogon-calc-entry-ranks-v2.patch",
+      "sha256": "6153f87e7ea20cc7b43a19acf5a8e75eaee567ccf547fbc82b88987e9169252a"
     },
     {
       "id": "cc-toxic-boost-v1",
@@ -93,29 +88,29 @@
     "https://github.com/smogon/pokemon-showdown/blob/6b4bc34e44cc2541929cc4b8fff96e756ab3f268/data/moves.ts#L6126-L6144"
   ],
   "audit": {
-    "checkedAt": "2026-09-11",
-    "upstreamHead": "e7fd7e59f3eef7ea42fba3c8b83261cb4a14109d",
-    "upstreamHeadCommittedAt": "2026-09-11T01:13:15Z",
-    "commitsAhead": 40,
-    "previousAuditedHead": "e087a5e0da71459047dc2da7cd3ebc676925215d",
-    "commitsSincePreviousAudit": 4,
-    "upstreamPackageVersion": "0.11.0",
-    "decision": "Adopt frozen head; retire cc-aura-guard-v1 catalog and contact reduction, retain only missing Gen9 suppression, and rebase explicit type states. Preserve Intrepid Sword/Dauntless Shield activation in the adapter. Adopt native Dragonize correction; Champions-only rules and upstream sets do not run in CC Gen9.",
-    "report": "vendor/smogon-calc-audit-2026-09-11.md"
+    "checkedAt": "2026-12-31",
+    "upstreamHead": "1c8d037b818862259d3debbf4ac4ee363b9d8a7a",
+    "upstreamHeadCommittedAt": "2026-12-29T04:45:11Z",
+    "commitsAhead": 57,
+    "previousBase": "e7fd7e59f3eef7ea42fba3c8b83261cb4a14109d",
+    "comparison": "https://github.com/smogon/damage-calc/compare/e7fd7e59f3eef7ea42fba3c8b83261cb4a14109d...1c8d037b818862259d3debbf4ac4ee363b9d8a7a",
+    "upstreamPackageVersion": "0.12.0",
+    "decision": "Adopt the frozen Gen9 runtime and the native Mega Heatran and Mega Tatsugiri catalog. Retire cc-special-order-v1 and integrate Gen9 Special Order activation into the entry-rank patch. Rebase Aura Guard suppression and explicit type states. Keep the four move projections and the Gen9 Toxic Boost modifier.",
+    "previousReport": "vendor/smogon-calc-audit-2026-09-11.md"
   },
   "nativeAuraGuard": {
     "commit": "111407c919c2c886688db704ae97376e768b72e4",
     "pullRequest": "https://github.com/smogon/damage-calc/pull/855",
     "support": "metadata-supported; native contact reduction; Gen9 calculation-supported with the suppression patch",
     "retiredPatch": "cc-aura-guard-v1",
-    "remainingPatch": "cc-aura-suppression-v1"
+    "remainingPatch": "cc-aura-suppression-v2"
   },
   "nativeChampionsSuppressionCommit": "06cc6116714a2dd92cc2fdcee3052bcecf8eb714",
   "championsMoveMetadata": {
     "patchId": "cc-champions-moves-v1",
     "checkedAt": "2026-09-11",
     "authority": "Explicit user-requested Champions move changes, corroborated by the pinned upstream Champions move data",
-    "upstreamReference": "https://github.com/smogon/damage-calc/blob/e7fd7e59f3eef7ea42fba3c8b83261cb4a14109d/calc/src/data/moves.ts#L5456-L5491",
+    "upstreamReference": "https://github.com/smogon/damage-calc/blob/1c8d037b818862259d3debbf4ac4ee363b9d8a7a/calc/src/data/moves.ts#L5371-L5410",
     "referenceGeneration": 0,
     "runtimeGeneration": 9,
     "support": "metadata-supported; engine-supported through existing native mechanics; calculation-supported through the CC-patched Gen9 catalog",
@@ -153,15 +148,15 @@
     "officialAnnouncement": "https://x.com/poke_times/status/2125409263161835885",
     "formReference": "https://www.serebii.net/pokemonchampions/megaabilities.shtml",
     "abilityReference": "https://www.serebii.net/abilitydex/specialorder.shtml",
-    "auditedUpstreamHead": "a47b552c30c132c692c57e848691ffebaf17639b",
-    "support": "Gen9 damage snapshot at entry. Apply one Sp. Atk stage before final stats, capped at +6. Skip for abilityOn=false or opposing Neutralizing Gas without Ability Shield. Switch history is outside the snapshot.",
-    "sunset": "Retire each form default and the Special Order catalog or entry-boost code when the pinned Gen9 runtime provides the equivalent behavior. Check both sides, capped stages, suppression and multi-hit rolls."
+    "nativeMetadataCommit": "1b27e837b0f31729443f79c04c6bebb47e990a8f",
+    "retiredPatch": "cc-special-order-v1",
+    "remainingPatch": "cc-entry-ranks-v2",
+    "support": "Gen9 damage snapshot at entry using native species and ability data. Apply one Sp. Atk stage before final stats, capped at +6. Skip for abilityOn=false, manual Sp. Atk rank, opposing Neutralizing Gas without Ability Shield, or a Parental Bond child hit. Switch history is outside the snapshot.",
+    "sunset": "Retire the Special Order entry-rank changes when the pinned Gen9 runtime provides equivalent activation, suppression, and no second activation for Parental Bond. Check both sides, capped stages, and multi-hit rolls."
   },
   "entryRanks": {
-    "checkedAt": "2026-12-02",
-    "auditedUpstreamHead": "a47b552c30c132c692c57e848691ffebaf17639b",
-    "auditedUpstreamHeadCommittedAt": "2026-11-29T03:49:39Z",
-    "comparison": "https://github.com/smogon/damage-calc/compare/e7fd7e59f3eef7ea42fba3c8b83261cb4a14109d...a47b552c30c132c692c57e848691ffebaf17639b",
+    "checkedAt": "2026-12-31",
+    "patchId": "cc-entry-ranks-v2",
     "abilities": [
       "Intrepid Sword",
       "Dauntless Shield",
@@ -170,7 +165,7 @@
       "Special Order",
       "Wind Rider"
     ],
-    "support": "The rank preview runs the same Gen9 pre-move preparation as damage. For an explicitly set rank the caller supplies that value and omits only that stat’s entry ability boost. Other ability, item and move effects still run.",
+    "support": "The rank preview runs the same Gen9 pre-move preparation as damage. For an explicitly set rank the caller supplies that value and omits only that stat’s entry ability boost. The patch preserves Intrepid Sword ordering after Intimidate. Embody Aspect uses the native checks for the matching Terastallized Ogerpon form.",
     "sunset": "Replace the patch when the pinned engine exports equivalent pre-move preparation and per-stat entry boost suppression; confirm automatic and manual rolls, both Download branches and ability effects outside entry boosts."
   },
   "toxicBoost": {

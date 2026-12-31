@@ -37,7 +37,7 @@ const pokemonOptionsByShowdownName = new Map(
   pokemonOptions.entries.map((entry) => [entry.showdownName, entry]),
 );
 const abilityEntriesByPokemonId = new Map();
-const validSources = new Set(["pokeapi", "calc-fallback", "mega-override"]);
+const validSources = new Set(["pokeapi", "calc-fallback", "calc-native", "mega-override"]);
 const isMegaShowdownName = (showdownName) => /-Mega(?:-[XYZ])?$/u.test(showdownName);
 const megaPokemonOptions = pokemonOptions.entries.filter((entry) => isMegaShowdownName(entry.showdownName));
 const megaManifestEntries = megaAbilityManifest.entries ?? [];
@@ -104,7 +104,7 @@ for (const entry of megaManifestEntries) {
   if (!isMegaShowdownName(entry.showdownName)) {
     errors.push(`mega-ability-manifest references unsupported Mega form: ${entry.showdownName}`);
   }
-  const unexpectedFields = Object.keys(entry).filter((field) => !["showdownName", "status", "ability"].includes(field));
+  const unexpectedFields = Object.keys(entry).filter((field) => !["showdownName", "status", "ability", "source"].includes(field));
   if (unexpectedFields.length > 0) {
     errors.push(`${key} has unexpected manifest fields: ${unexpectedFields.join(", ")}`);
   }
@@ -121,6 +121,9 @@ for (const entry of megaManifestEntries) {
   }
   megaManifestStatusCounts[entry.status] += 1;
 
+  if (entry.source !== undefined && (entry.source !== "calc-native" || entry.status !== "confirmed")) {
+    errors.push(`${key} has invalid Mega ability source: ${entry.source}`);
+  }
   if (entry.status === "confirmed") {
     if (typeof entry.ability !== "string" || entry.ability.trim() === "") {
       errors.push(`${key} confirmed Mega ability must have an ability`);
@@ -256,7 +259,9 @@ for (const entry of pokemonAbilities.entries ?? []) {
   if (!isMega && manifestEntry) {
     errors.push(`${key} unexpectedly has Mega ability manifest entry`);
   }
-  const isMegaOverride = manifestEntry?.status === "confirmed";
+  const isConfirmedMega = manifestEntry?.status === "confirmed";
+  const usesNativeMegaAbility = isConfirmedMega && manifestEntry.source === "calc-native";
+  const isMegaOverride = isConfirmedMega && !usesNativeMegaAbility;
 
   if (pokemonOption.showdownName === debugPokemon.canonicalName) {
     if (pokemonAbilities.source?.debugPokemon !== "src/data/overrides/debug-pokemon.json"
@@ -312,6 +317,11 @@ for (const entry of pokemonAbilities.entries ?? []) {
       errors.push(`${key} ${abilityKey} has invalid PokeAPI fallback reason: ${ability.fallback.reason}`);
     }
 
+    if (ability.source === "calc-native" &&
+      (!usesNativeMegaAbility || ability.fallback || ability.override || ability.slot !== "1")) {
+      errors.push(`${key} ${abilityKey} has invalid native Mega ability provenance`);
+    }
+
     if (ability.source === "mega-override") {
       if (!isMegaOverride) {
         errors.push(`${key} ${abilityKey} uses Mega override without a confirmed manifest entry`);
@@ -337,14 +347,18 @@ for (const entry of pokemonAbilities.entries ?? []) {
     }
   }
 
-  if (isMegaOverride) {
+  if (isConfirmedMega) {
     const actual = entry.abilities;
     const expectedId = toID(manifestEntry.ability);
-    if (actual.length !== 1 || actual[0]?.id !== expectedId || actual[0]?.source !== "mega-override") {
-      errors.push(`${key} Mega override mismatch: expected ${expectedId} from manifest`);
+    const expectedSource = usesNativeMegaAbility ? "calc-native" : "mega-override";
+    if (usesNativeMegaAbility && species.abilities?.[0] !== manifestEntry.ability) {
+      errors.push(`${key} must have the confirmed native Mega ability in Calc's default slot`);
+    }
+    if (actual.length !== 1 || actual[0]?.id !== expectedId || actual[0]?.source !== expectedSource) {
+      errors.push(`${key} Mega ability mismatch: expected ${expectedId} from ${expectedSource}`);
     }
     if (actual.some((ability) => ability.isHidden)) {
-      errors.push(`${key} Mega override must not contain a hidden ability`);
+      errors.push(`${key} confirmed Mega must not contain a hidden ability`);
     }
   }
 
@@ -420,6 +434,9 @@ const calculatedSummary = {
   )).length,
   pokeapiConflictFallbackPokemon: entries.filter((entry) => (
     (entry.abilities ?? []).some((ability) => ability.fallback?.reason === "pokeapi-conflicts-with-calc")
+  )).length,
+  calcNativeMegaPokemon: entries.filter((entry) => (
+    (entry.abilities ?? []).some((ability) => ability.source === "calc-native")
   )).length,
   megaOverridePokemon: entries.filter((entry) => (
     (entry.abilities ?? []).some((ability) => ability.source === "mega-override")

@@ -119,9 +119,11 @@ try {
       throw new Error(`Unable to inspect upstream Aura Guard support: ${nativeAuraGuardCheck.stderr}`);
     }
   }
-  if (patches.some((patch) => patch.id === "cc-aura-suppression-v1")) {
+  if (patches.some((patch) => patch.id.startsWith("cc-aura-suppression-"))) {
     const nativeGen9 = await readFile(join(checkoutPath, "calc/src/mechanics/gen789.ts"), "utf8");
-    const ignoredAbilities = nativeGen9.match(/const defenderAbilityIgnored = defender.hasAbility\(([\s\S]*?)\);/);
+    const ignoredAbilities = nativeGen9.match(
+      /const (?:defenderAbilityIgnored = defender|hasBreakableAbility = \(pokemon: Pokemon\) => pokemon)\.hasAbility\(([\s\S]*?)\);/,
+    );
     if (!nativeGen9.includes("defender.hasAbility('Aura Guard')") || !ignoredAbilities) {
       throw new Error("Expected audited native Aura Guard reduction and Gen9 suppression boundary");
     }
@@ -159,7 +161,7 @@ try {
       throw new Error("Upstream provides Mega ability data; audit and narrow or retire the Special Order patch");
     }
   }
-  if (patches.some((patch) => patch.id === "cc-entry-ranks-v1")) {
+  if (patches.some((patch) => patch.id.startsWith("cc-entry-ranks-"))) {
     const gen9 = await readFile(join(checkoutPath, "calc/src/mechanics/gen789.ts"), "utf8");
     if (nativePokemonSource.includes("entryBoostsSuppressed") || gen9.includes("function prepareSMSSSV(")) {
       throw new Error("Upstream provides entry-rank preparation or suppression; audit the entry-rank patch");

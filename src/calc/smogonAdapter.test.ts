@@ -1123,6 +1123,22 @@ describe("pre-move ability ranks", () => {
       .toEqual(calculateSmogonHit(compatibilityDefender, hit, compatibilityFieldState).damageRolls);
   });
 
+  it("applies Intrepid Sword after Intimidate at the Gen9 Attack rank cap", () => {
+    const zacian = makeCompatibilityBuild("zacian", { pokemon: "Zacian-Crowned" });
+    const arcanine = makeCompatibilityBuild("arcanine", { pokemon: "Arcanine", ability: "Intimidate" });
+    const hit = {
+      ...makeCompatibilityHit("entry-order", zacian, "Iron Head"),
+      attackerBoosts: { atk: 6 },
+    };
+    expect(previewBattleEntryRanks(arcanine, hit, compatibilityFieldState).attacker).toEqual({ atk: 6 });
+    const result = calculateSmogonHit(arcanine, hit, compatibilityFieldState);
+    const neutral = { ...zacian, ability: mustResolve("ability", "Run Away") };
+    const baseline = calculate(gen, toSmogonPokemon(neutral, { atk: 6 }), toSmogonPokemon({
+      ...arcanine, ability: mustResolve("ability", "Run Away"),
+    }), new Move(gen, "Iron Head"));
+    expect(result.damageRolls).toEqual(flattenDamageRolls(baseline.damage));
+  });
+
   it("retains Wind Rider immunity after fixing its entry rank", () => {
     const holder = makeCompatibilityBuild("shiftry", { pokemon: "Shiftry", ability: "Wind Rider" });
     const hit = {

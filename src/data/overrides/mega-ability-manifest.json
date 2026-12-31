@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "kind": "mega-ability-manifest",
-  "dataVersion": "champions-mega-abilities-2026-12-02",
+  "dataVersion": "champions-mega-abilities-2026-12-31",
   "source": {
     "authority": "Champions Mega ability table and dated references",
     "applicableVersion": "Pokemon Champions announced roster as of 2026-12-02",
-    "checkedAt": "2026-12-02",
+    "checkedAt": "2026-12-31",
     "canonicalBasis": "src/data/generated/pokemon-options.gen.json",
-    "calcBase": "e7fd7e59f3eef7ea42fba3c8b83261cb4a14109d",
+    "calcBase": "1c8d037b818862259d3debbf4ac4ee363b9d8a7a",
     "references": [
       {
         "kind": "damage-calc-proposed-implementation",
@@ -42,6 +42,11 @@
           "Tatsugiri-Droopy-Mega": "Special Order",
           "Tatsugiri-Stretchy-Mega": "Special Order"
         }
+      },
+      {
+        "kind": "damage-calc-native-implementation",
+        "url": "https://github.com/smogon/damage-calc/commit/1b27e837b0f31729443f79c04c6bebb47e990a8f",
+        "commit": "1b27e837b0f31729443f79c04c6bebb47e990a8f"
       }
     ]
   },
@@ -294,7 +299,8 @@
     {
       "showdownName": "Heatran-Mega",
       "status": "confirmed",
-      "ability": "Water Compaction"
+      "ability": "Water Compaction",
+      "source": "calc-native"
     },
     {
       "showdownName": "Heracross-Mega",
@@ -499,17 +505,20 @@
     {
       "showdownName": "Tatsugiri-Curly-Mega",
       "status": "confirmed",
-      "ability": "Special Order"
+      "ability": "Special Order",
+      "source": "calc-native"
     },
     {
       "showdownName": "Tatsugiri-Droopy-Mega",
       "status": "confirmed",
-      "ability": "Special Order"
+      "ability": "Special Order",
+      "source": "calc-native"
     },
     {
       "showdownName": "Tatsugiri-Stretchy-Mega",
       "status": "confirmed",
-      "ability": "Special Order"
+      "ability": "Special Order",
+      "source": "calc-native"
     },
     {
       "showdownName": "Tyranitar-Mega",
