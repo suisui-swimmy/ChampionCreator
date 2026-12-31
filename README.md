@@ -102,7 +102,7 @@ Pokemon Champions の Stat Points / SP を探索単位にしています。
 
 計算経路は、固定upstreamのnative対応、戦闘中の効果が完全に同じと確認した限定的なexact alias、再現可能なCC compatibility patchに分かれます。metadataが入力候補へ存在することと、そのmechanicsを計算できることは別です。似た効果への代用や、未対応効果を無効果として通すことは計算対応に含めません。
 
-現在の依存は`@smogon/calc@0.11.0`のupstream `e7fd7e59f3eef7ea42fba3c8b83261cb4a14109d`をbaseとする[`smogon-calc-0.11.0-e7fd7e5-cc-entry-ranks-v1.tgz`](vendor/smogon-calc-0.11.0-e7fd7e5-cc-entry-ranks-v1.tgz)です。patchの適用順、出典、artifactのSHA-256 / integrity、native化時の撤去条件は[`smogon-calc-compat.json`](vendor/smogon-calc-compat.json)、baseの採用判断は[監査記録](vendor/smogon-calc-audit-2026-09-11.md)にあります。パッチはGen9の特性無視判定、通常タイプ指定、下記の4技、「とくじょう」の登場時効果、登場時ランクの表示と手動指定を補完します。
+現在の依存は`@smogon/calc@0.11.0`のupstream `e7fd7e59f3eef7ea42fba3c8b83261cb4a14109d`をbaseとする[`smogon-calc-0.11.0-e7fd7e5-cc-toxic-boost-v1.tgz`](vendor/smogon-calc-0.11.0-e7fd7e5-cc-toxic-boost-v1.tgz)です。patchの適用順、出典、artifactのSHA-256 / integrity、native化時の撤去条件は[`smogon-calc-compat.json`](vendor/smogon-calc-compat.json)、baseの採用判断は[監査記録](vendor/smogon-calc-audit-2026-09-11.md)にあります。パッチはGen9の特性無視判定、通常タイプ指定、下記の4技、「どくぼうそう」の威力補正、「とくじょう」の登場時効果、登場時ランクの表示と手動指定を補完します。
 
 <a id="championsの技データ補完"></a>
 
@@ -122,6 +122,7 @@ Pokemon Champions の Stat Points / SP を探索単位にしています。
 - `はどうのぼうご`は、接触技の最終ダメージを半減し、`えんかく`または`パンチグローブ`で非接触扱いになった技には適用しません。接触半減・`かがくへんかガス`・`とくせいガード`はnative経路で評価し、Gen9で不足する`かたやぶり`系と特性を無視する技の対象リストだけを補完します。補完は参照済みPokemon Showdown実装に合わせた暫定対応で、実機仕様または同等のGen9 native対応時に再監査します
 - `みずがため`は、みず技を受けた後の防御ランク2段階上昇を、同じ技の後続ヒットでCalcが評価します。次の攻撃カードにも上昇を引き継ぐ場合は、そのカードに発動後の防御ランクを指定します。
 - `とくじょう`は登場時に特攻を1段階上げます。相手が`かがくへんかガス`の場合は発動を抑え、`とくせいガード`を持っていれば発動します。交代履歴は扱いません。
+- `どくぼうそう`は、攻撃側がどく・もうどく状態のとき、物理技の威力を2倍にします。レギュレーションM-Dの効果をCalcの威力補正に適用し、`からげんき`の状態異常による威力上昇とも重なります。相手の`かがくへんかガス`で特性を無効化される場合は、`とくせいガード`で保護されていれば発動します。
 - `ふとうのけん`・`ふくつのたて`はCalcの既存処理でそれぞれ攻撃・防御を1段階上げます。`ドラゴンスキン`はノーマル技をドラゴンへ変換・強化します。
 
 登場時に能力を上げる特性に対応したランク欄では、`自動`を選ぶとCalcがダメージ計算前に評価した段階を表示します。数値を選ぶと、その能力の登場時上昇を省いて、選んだ`-6`〜`+6`を計算へ渡します。攻撃カード個別の指定は調整対象の共通指定より優先します。Calcが技の処理中に扱うランク変化は引き続き適用します。

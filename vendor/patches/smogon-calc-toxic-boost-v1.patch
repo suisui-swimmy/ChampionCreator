@@ -1,0 +1,21 @@
+diff --git a/calc/src/mechanics/gen789.ts b/calc/src/mechanics/gen789.ts
+--- a/calc/src/mechanics/gen789.ts
++++ b/calc/src/mechanics/gen789.ts
+@@ -1189,13 +1189,15 @@ export function calculateBPModsSMSSSV(
+   if ((attacker.hasAbility('Technician') && basePower <= 60) ||
+     (attacker.hasAbility('Flare Boost') &&
+       attacker.hasStatus('brn') && move.category === 'Special') ||
+-    (attacker.hasAbility('Toxic Boost') &&
+-      attacker.hasStatus('psn', 'tox') && move.category === 'Physical') ||
+     (attacker.hasAbility('Mega Launcher') && move.flags.pulse) ||
+     (attacker.hasAbility('Strong Jaw') && move.flags.bite) ||
+     (attacker.hasAbility('Steely Spirit') && move.hasType('Steel')) ||
+     (attacker.hasAbility('Sharpness') && move.flags.slicing)
+   ) {
+     bpMods.push(6144);
+     desc.attackerAbility = attacker.ability;
++  } else if (attacker.hasAbility('Toxic Boost') &&
++    attacker.hasStatus('psn', 'tox') && move.category === 'Physical') {
++    bpMods.push(gen.num === 9 ? 8192 : 6144);
++    desc.attackerAbility = attacker.ability;
+   }

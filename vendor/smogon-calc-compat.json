@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "smogon-calc-compatibility-build",
-  "patchId": "cc-aura-suppression-v1-type-overrides-v2-champions-moves-v1-special-order-v1-entry-ranks-v1",
+  "patchId": "cc-aura-suppression-v1-type-overrides-v2-champions-moves-v1-special-order-v1-entry-ranks-v1-toxic-boost-v1",
   "packageName": "@smogon/calc",
   "packageVersion": "0.11.0",
   "upstreamRepository": "https://github.com/smogon/damage-calc.git",
@@ -10,8 +10,8 @@
   "sourcePullRequestHead": "589015cb5986fc96537c44000ab8a083dc1ef253",
   "showdownReference": "https://github.com/smogon/pokemon-showdown/pull/12275",
   "showdownReferenceCommit": "7340ea497118a6752336d735e193cdf89a1adb5f",
-  "patchFile": "vendor/patches/smogon-calc-entry-ranks-v1.patch",
-  "patchSha256": "621c52cb018abd01402c3045307a813ff9230673acc2d441d802350590e41b7c",
+  "patchFile": "vendor/patches/smogon-calc-toxic-boost-v1.patch",
+  "patchSha256": "8eb4bf2685e26c15f529f0f051d3cf463db65e7351b8e6d0828a1f616a0eb0db",
   "upstreamLockfiles": [
     {
       "path": "package-lock.json",
@@ -31,15 +31,16 @@
     "Explicit type state overrides automatic Forecast inference; move activation and failure are outside this snapshot API",
     "CC Gen9 projection of four requested Champions move metadata updates: Snipe Shot 85, Meteor Assault 170, Slash 80, and Double Shock punch flag",
     "CC Gen9 Mega Heatran and Mega Tatsugiri default abilities and Special Order entry boost",
-    "CC Gen9 shared pre-move preparation and per-stat opt-out of supported entry ability boosts"
+    "CC Gen9 shared pre-move preparation and per-stat opt-out of supported entry ability boosts",
+    "CC Gen9 Toxic Boost uses the Champions 2x physical base-power modifier for poison or bad poison"
   ],
   "provisional": [
     "Aura Guard breakable suppression follows the referenced Pokemon Showdown implementation, whose source still marks that flag for confirmation."
   ],
   "artifact": {
-    "path": "vendor/smogon-calc-0.11.0-e7fd7e5-cc-entry-ranks-v1.tgz",
-    "sha256": "68d92b31521674727dbfa498a09f2b5338ff3168846a85a5098f6362b0d6f515",
-    "integrity": "sha512-M3crVblvRo7ouVayvRfhZlikofP1vsPLcIzDHqDzzZcxUsv633TykUWNmKY8QjaPoAV7L5CfPxpu8SV0iMeK5g=="
+    "path": "vendor/smogon-calc-0.11.0-e7fd7e5-cc-toxic-boost-v1.tgz",
+    "sha256": "ed93fa0109ab67f87328aa5b2fe3656c8f4a0f8ef4b0217c654c6aacaa2b4079",
+    "integrity": "sha512-BU05JlPkVY1TwIU9CVqjRJuJqxh4rfJyU11BsPogqvxS1mzGU/5GnNvRt9AZs3XNOyewcKm/dz4GNIr0TIs3kQ=="
   },
   "buildEnvironment": {
     "node": "24.14.1",
@@ -75,6 +76,11 @@
       "id": "cc-entry-ranks-v1",
       "path": "vendor/patches/smogon-calc-entry-ranks-v1.patch",
       "sha256": "621c52cb018abd01402c3045307a813ff9230673acc2d441d802350590e41b7c"
+    },
+    {
+      "id": "cc-toxic-boost-v1",
+      "path": "vendor/patches/smogon-calc-toxic-boost-v1.patch",
+      "sha256": "8eb4bf2685e26c15f529f0f051d3cf463db65e7351b8e6d0828a1f616a0eb0db"
     }
   ],
   "typeStateReferenceCommit": "6b4bc34e44cc2541929cc4b8fff96e756ab3f268",
@@ -166,5 +172,14 @@
     ],
     "support": "The rank preview runs the same Gen9 pre-move preparation as damage. For an explicitly set rank the caller supplies that value and omits only that stat’s entry ability boost. Other ability, item and move effects still run.",
     "sunset": "Replace the patch when the pinned engine exports equivalent pre-move preparation and per-stat entry boost suppression; confirm automatic and manual rolls, both Download branches and ability effects outside entry boosts."
+  },
+  "toxicBoost": {
+    "checkedAt": "2026-12-31",
+    "gameRuleset": "Pokémon Champions Regulation M-D (2026-12-02)",
+    "gameReference": "https://www.4gamer.net/games/886/G088682/20261216055/",
+    "upstreamChampionsCommit": "1b27e837b0f31729443f79c04c6bebb47e990a8f",
+    "upstreamChampionsReference": "https://github.com/smogon/damage-calc/pull/866",
+    "support": "Uses the existing post-suppression Toxic Boost trigger in the Gen9 base-power modifier chain: psn or tox and Physical, with a single modifier of 8192/4096. Earlier generations retain the existing multiplier. The current status fields supply the trigger.",
+    "sunset": "Remove the patch when the audited CC runtime uses the equivalent native 2x modifier with the same status, move category, and suppression behavior. Verify Facade, inactive cases, Neutralizing Gas, and Ability Shield before switching."
   }
 }

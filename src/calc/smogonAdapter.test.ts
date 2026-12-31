@@ -1023,6 +1023,63 @@ const compatibilityAuraGuardDefender = makeCompatibilityBuild("compat-aura-guard
   ability: "Aura Guard",
 });
 
+describe("Champions Toxic Boost in Gen9", () => {
+  const zangoose: Build = {
+    ...makeCompatibilityBuild("zangoose", { pokemon: "ザングース", ability: "どくぼうそう", evs: { hp: 0 } }),
+    level: 50,
+  };
+  const corviknight: Build = {
+    ...makeCompatibilityBuild("corviknight", { pokemon: "アーマーガア", ability: "プレッシャー", evs: { hp: 0 } }),
+    level: 50,
+  };
+
+  it.each([
+    [undefined, 26, 31],
+    ["psn", 51, 61],
+    ["tox", 51, 61],
+    ["brn", 13, 15],
+  ] as const)("uses the M-D physical modifier for status %s", (status, min, max) => {
+    const hit = makeCompatibilityHit("toxic-boost", { ...zangoose, status }, "のしかかり");
+    expect(calculateSmogonHit(corviknight, hit, compatibilityFieldState).damageRange).toMatchObject({ min, max });
+  });
+
+  it("leaves special moves unchanged and stacks once with Facade's status effect", () => {
+    const special = makeCompatibilityHit("special", zangoose, "シャドーボール");
+    const poisoned = { ...zangoose, status: "tox" as const };
+    expect(calculateSmogonHit(corviknight, { ...special, attacker: poisoned }, compatibilityFieldState).damageRolls)
+      .toEqual(calculateSmogonHit(corviknight, special, compatibilityFieldState).damageRolls);
+    const facade = makeCompatibilityHit("facade", poisoned, "からげんき");
+    const reference = calculate(gen, toSmogonPokemon(zangoose), toSmogonPokemon(corviknight),
+      new Move(gen, "Body Slam", { overrides: { basePower: 280 } }));
+    expect(calculateSmogonHit(corviknight, facade, compatibilityFieldState).damageRolls)
+      .toEqual(flattenDamageRolls(reference.damage));
+  });
+
+  it("doubles every hit's base power on a critical multi-hit attack", () => {
+    const hit = makeCompatibilityHit("fury-swipes", { ...zangoose, status: "psn" }, "みだれひっかき",
+      { critical: true, moveHits: 3 });
+    const reference = calculate(gen, toSmogonPokemon(zangoose), toSmogonPokemon(corviknight),
+      new Move(gen, "Fury Swipes", { hits: 3, isCrit: true, overrides: { basePower: 36 } }));
+    expect(calculateSmogonHit(corviknight, hit, compatibilityFieldState).damageRollsByHit)
+      .toEqual(reference.damage);
+  });
+
+  it("honors Neutralizing Gas and Ability Shield", () => {
+    const hit = makeCompatibilityHit("toxic-boost", { ...zangoose, status: "tox" }, "のしかかり");
+    const gas = { ...corviknight, ability: mustResolve("ability", "かがくへんかガス") };
+    const shielded = { ...hit, attacker: { ...hit.attacker, item: mustResolve("item", "とくせいガード") } };
+    expect(calculateSmogonHit(gas, hit, compatibilityFieldState).damageRange).toMatchObject({ min: 26, max: 31 });
+    expect(calculateSmogonHit(gas, shielded, compatibilityFieldState).damageRange).toMatchObject({ min: 51, max: 61 });
+  });
+
+  it("preserves the 1.5× modifier in Gen8", () => {
+    const gen8 = Generations.get(8);
+    const result = calculate(gen8, new Pokemon(gen8, "Zangoose", { level: 50, ability: "Toxic Boost", status: "psn" }),
+      new Pokemon(gen8, "Corviknight", { level: 50 }), new Move(gen8, "Body Slam"));
+    expect(result.range()).toEqual([39, 46]);
+  });
+});
+
 describe("pre-move ability ranks", () => {
   it.each([
     ["Zacian-Crowned", "Iron Head", "atk", "attacker"],
